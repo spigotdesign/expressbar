@@ -3,7 +3,7 @@
 Plugin Name: ExpressBar
 Plugin URI: https://spigotdesign.com/
 Description:  Custom notification bar.
-Version: 1.0.5
+Version: 1.0.6
 Author: Spigot Design
 Author URI: https://spigotdesign.com
 */
@@ -200,11 +200,15 @@ if ( ! function_exists('exb')) {
 					<?php echo $exb_link; ?>
 				</div>
 
+				<?php // Only render countdown markup when in use; the settings
+				      // preview always needs it so the toggle works live ?>
+				<?php if ( $expcd_use == 'yes' || is_admin() ) : ?>
 				<div class="exb-countdown <?php echo esc_attr( $exbcd_hide ); ?>">
 					<div class="exb-counter"></div>
 					<span class="exbcd-content"><?php echo esc_html( $exbcd_text ); ?></span>
 					<?php echo $exbcd_link; ?>
 				</div>
+				<?php endif; ?>
 			</div>
 		</div>
 		<?php 
@@ -250,14 +254,24 @@ if ( ! function_exists('exb')) {
 		) :
 
 		// Front end
-		wp_enqueue_style( 'exb_style', EXB_PATH . 'assets/css/main.css', array(), '1.0.5');
+		wp_enqueue_style( 'exb_style', EXB_PATH . 'assets/css/main.css', array(), '1.0.6');
 
 		if ( ! wp_script_is( 'jquery', 'enqueued' )) {
 			wp_enqueue_script( 'jquery');
 		}
 
-		if ( ! wp_script_is( 'jquery.countdown.js', 'enqueued' )) {
-			wp_enqueue_script( 'exb_countdown', EXB_PATH . 'assets/js/vendor/jquery.countdown.js',true);
+		// The countdown plugin is only needed when the countdown mode is on
+		$expcd_use = exb_get_option('expcd_use');
+		$exb_deps = array(
+			'jquery',
+			'exb_cookie'
+		);
+
+		if ( $expcd_use == 'yes' ) {
+			if ( ! wp_script_is( 'jquery.countdown.js', 'enqueued' )) {
+				wp_enqueue_script( 'exb_countdown', EXB_PATH . 'assets/js/vendor/jquery.countdown.js',true);
+			}
+			$exb_deps[] = 'exb_countdown';
 		}
 
 		if ( ! wp_script_is( 'jquery.cookie.js', 'enqueued' )) {
@@ -268,15 +282,11 @@ if ( ! function_exists('exb')) {
 			wp_enqueue_style( 'dashicons' );
 		}
 
-		wp_enqueue_script( 
-			'exb_script', 
-			EXB_PATH . 'assets/js/main.js', 
-			array(
-				'jquery',
-				'exb_countdown',
-				'exb_cookie'
-			),
-			'1.0.5',
+		wp_enqueue_script(
+			'exb_script',
+			EXB_PATH . 'assets/js/main.js',
+			$exb_deps,
+			'1.0.6',
 			true
 		);
 
@@ -288,7 +298,7 @@ if ( ! function_exists('exb')) {
 		$timezone_format = _x('Y-m-d G:i:s', 'timezone date format');
 		$exb_reset_cookie_value = get_option( 'exb_reset_cookie', 2 );
 
-		wp_localize_script( 'exb_countdown', 'exb', array(
+		wp_localize_script( 'exb_script', 'exb', array(
 			'timeleft'	   => strtotime($timeleft) - strtotime(date_i18n($timezone_format)),
 			'reset_cookie' => $exb_reset_cookie_value,
 		));
@@ -306,7 +316,7 @@ if ( ! function_exists('exb')) {
 		}
 
 		// Front end
-		wp_enqueue_style( 'exb_style', EXB_PATH . 'assets/css/main.css', array(), '1.0.5');
+		wp_enqueue_style( 'exb_style', EXB_PATH . 'assets/css/main.css', array(), '1.0.6');
 		
 		if ( ! wp_script_is( 'jquery.countdown.js', 'enqueued' )) {
 			wp_enqueue_script( 'exb_countdown', EXB_PATH . 'assets/js/vendor/jquery.countdown.js',true);
