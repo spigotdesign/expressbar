@@ -20,6 +20,11 @@
 		var exb_data = window.exb || { timeleft: 0, reset_cookie: '2' };
 		var exb_has_cookie = typeof $.cookie === 'function';
 
+		// One collapse cookie per message (see exb_message_key()), so
+		// collapsing one message doesn't keep a different message closed on
+		// another page, and an edited message opens again
+		var exb_hide_cookie = exb_data.message_key ? 'exb-hide-' + exb_data.message_key : 'exb-hide';
+
 		function exb_find_fixed_headers() {
 			var adminbar_height = $('.admin-bar #wpadminbar').outerHeight() || 0;
 			var threshold = adminbar_height + 5;
@@ -121,7 +126,7 @@
 
 			exb_fix_height();
 
-			var cookie = exb_has_cookie ? $.cookie('exb-hide') : undefined;
+			var cookie = exb_has_cookie ? $.cookie(exb_hide_cookie) : undefined;
 
 			// Initial open after page settles
 			setTimeout(function(){
@@ -142,13 +147,15 @@
 				$('body').toggleClass('expressbar-open');
 			});
 
-			// Persist open/closed state — only when the cookie plugin is available
+			// Persist open/closed state for the browser session — only when the
+			// cookie plugin is available. Bound after the toggle above, so the
+			// body class already reflects the new state.
 			if ( exb_has_cookie && ! $('body').hasClass('exb-allow-close') ) {
 				$('.exb-action').click(function(){
-					if (cookie === undefined) {
-						$.cookie('exb-hide', 'exb-hide', {path: '/'} );
+					if ($('body').hasClass('expressbar-open')) {
+						$.removeCookie(exb_hide_cookie, {path: '/'});
 					} else {
-						$.removeCookie('exb-hide', {path: '/'});
+						$.cookie(exb_hide_cookie, 'exb-hide', {path: '/'} );
 					}
 				});
 			}

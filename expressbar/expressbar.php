@@ -3,7 +3,7 @@
 Plugin Name: ExpressBar
 Plugin URI: https://spigotdesign.com/
 Description: A notification bar for the top of your site, with an optional countdown.
-Version: 1.0.6
+Version: 1.1.0
 Requires at least: 5.8
 Requires PHP: 7.4
 Author: Spigot Design
@@ -20,11 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 // Skip everything if another copy of the plugin has already loaded.
 if ( ! defined( 'EXB_VERSION' ) ) {
 
-	define( 'EXB_VERSION', '1.0.6' );
+	define( 'EXB_VERSION', '1.1.0' );
 	define( 'EXB_FOLDER', plugin_dir_path(__FILE__) );
 	define( 'EXB_PATH', plugin_dir_url(__FILE__) );
 
 	include_once EXB_FOLDER . 'expressbar-option.php';
+	include_once EXB_FOLDER . 'expressbar-page.php';
 
 	if ( ! function_exists( 'exb_get_option' )) {
 		function exb_get_option( $option_name, $default = '' ) {
@@ -85,14 +86,97 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 			if ( function_exists( 'bricks_is_builder_call' ) && bricks_is_builder_call() ) {
 				return true;
 			}
+			// Beaver Builder: true while its front-end editor is open.
+			if ( class_exists( 'FLBuilderModel' ) && method_exists( 'FLBuilderModel', 'is_builder_active' ) && FLBuilderModel::is_builder_active() ) {
+				return true;
+			}
 			return false;
 		}
 	}
 
-	// Whether the "Show ExpressBar on" settings include the current view.
-	// With nothing ticked, the bar shows everywhere.
+	// The post or page being viewed, including a static blog page. 0 on
+	// archives, search results, the default blog home and in wp-admin.
+	if ( ! function_exists( 'exb_current_post_id' )) {
+		function exb_current_post_id() {
+			if ( is_admin() ) {
+				return 0;
+			}
+			$object = get_queried_object();
+			return ( $object instanceof WP_Post ) ? (int) $object->ID : 0;
+		}
+	}
+
+	// The current page's own bar setting from its ExpressBar box: '' follows
+	// the site-wide settings, 'custom' shows the page's own message, 'hide'
+	// turns the bar off on this page.
+	if ( ! function_exists( 'exb_page_mode' )) {
+		function exb_page_mode() {
+			$post_id = exb_current_post_id();
+			if ( ! $post_id ) {
+				return '';
+			}
+			$mode = get_post_meta( $post_id, '_exb_mode', true );
+			return in_array( $mode, array( 'custom', 'hide' ), true ) ? $mode : '';
+		}
+	}
+
+	// What the bar shows on the current page: the site-wide message and
+	// countdown, or the page's own message, which replaces both. A blank
+	// page message falls back to the site-wide text; a blank page link text
+	// means no link.
+	if ( ! function_exists( 'exb_bar_content' )) {
+		function exb_bar_content() {
+			$content = array(
+				'text'                  => exb_get_option('exb_bar_text'),
+				'link_text'             => exb_get_option('exb_link_text'),
+				'link_url'              => exb_get_option('exb_link_url'),
+				'link_target'           => exb_get_option('exb_link_target'),
+				'countdown'             => exb_get_option('expcd_use') == 'yes',
+				'countdown_text'        => exb_get_option('exbcd_text'),
+				'countdown_link_text'   => exb_get_option('exbcd_link_text'),
+				'countdown_link_url'    => exb_get_option('exbcd_link_url'),
+				'countdown_link_target' => exb_get_option('exbcd_link_target'),
+				'countdown_to'          => exb_get_option('exbcd_time_left'),
+			);
+
+			if ( exb_page_mode() === 'custom' ) {
+				$post_id = exb_current_post_id();
+				$text = get_post_meta( $post_id, '_exb_bar_text', true );
+				if ( $text != '' ) {
+					$content['text'] = $text;
+				}
+				$content['link_text'] = get_post_meta( $post_id, '_exb_link_text', true );
+				$content['link_url'] = get_post_meta( $post_id, '_exb_link_url', true );
+				$content['link_target'] = get_post_meta( $post_id, '_exb_link_target', true ) == '_blank' ? '_blank' : '_self';
+				$content['countdown'] = false;
+			}
+
+			return $content;
+		}
+	}
+
+	// A short fingerprint of what the bar shows. main.js names the collapse
+	// cookie after it, so collapsing one message does not keep a different
+	// message closed on another page, and changing a message reopens it.
+	if ( ! function_exists( 'exb_message_key' )) {
+		function exb_message_key() {
+			return substr( md5( wp_json_encode( exb_bar_content() ) ), 0, 10 );
+		}
+	}
+
+	// Whether the bar shows on the current view. A page's own setting wins;
+	// otherwise the "Show ExpressBar on" page types decide, and with none
+	// ticked the bar shows everywhere.
 	if ( ! function_exists( 'exb_show_on_current_page' )) {
 		function exb_show_on_current_page() {
+			$page_mode = exb_page_mode();
+			if ( $page_mode === 'hide' ) {
+				return false;
+			}
+			if ( $page_mode === 'custom' ) {
+				return true;
+			}
+
 			$is_front_page = exb_get_option('exb_front_page', false);
 			$is_archives = exb_get_option('exb_archives', false);
 			$is_tags = exb_get_option('exb_tags', false);
@@ -196,24 +280,24 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 			return;
 		}
 
+		$content = exb_bar_content();
 		$exb_remain_top = exb_get_option('exb_remain_top');
 		$exb_link_style = exb_get_option('exb_link_style');
-		$expcd_use = exb_get_option('expcd_use');
 
 		// The countdown replaces the message until it reaches zero
 		$exbcd_hide = 'hide';
 		$exb_hide = '';
-		if ($expcd_use == 'yes') {
+		if ( $content['countdown'] ) {
 			$exbcd_hide = '';
 			$exb_hide = 'hide';
 		}
 
-		$exb_bar_text = exb_get_option('exb_bar_text');
+		$exb_bar_text = $content['text'];
 		if ( $exb_bar_text == '' ) {
 			$exb_bar_text = __('Hello. Add your message here.','expressbar');
 		}
 
-		$exbcd_text = exb_get_option('exbcd_text');
+		$exbcd_text = $content['countdown_text'];
 		if ( $exbcd_text == '' ) {
 			$exbcd_text = __('Hello. Add your message here.','expressbar');
 		}
@@ -227,16 +311,16 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 			<div class="exb-inner">
 				<div class="exb-message <?php echo esc_attr( $exb_hide ); ?>">
 					<span class="exb-content"><?php echo esc_html( $exb_bar_text ); ?></span>
-					<?php exb_the_link( exb_get_option('exb_link_text'), exb_get_option('exb_link_url'), exb_get_option('exb_link_target'), $exb_link_style ); ?>
+					<?php exb_the_link( $content['link_text'], $content['link_url'], $content['link_target'], $exb_link_style ); ?>
 				</div>
 
 				<?php // Only render countdown markup when in use; the settings
 				      // preview always needs it so the toggle works live ?>
-				<?php if ( $expcd_use == 'yes' || is_admin() ) : ?>
+				<?php if ( $content['countdown'] || is_admin() ) : ?>
 				<div class="exb-countdown <?php echo esc_attr( $exbcd_hide ); ?>">
 					<div class="exb-counter"></div>
 					<span class="exbcd-content"><?php echo esc_html( $exbcd_text ); ?></span>
-					<?php exb_the_link( exb_get_option('exbcd_link_text'), exb_get_option('exbcd_link_url'), exb_get_option('exbcd_link_target'), $exb_link_style ); ?>
+					<?php exb_the_link( $content['countdown_link_text'], $content['countdown_link_url'], $content['countdown_link_target'], $exb_link_style ); ?>
 				</div>
 				<?php endif; ?>
 			</div>
@@ -261,8 +345,9 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 			'exb_cookie'
 		);
 
-		// The countdown plugin is only needed when the countdown mode is on
-		if ( exb_get_option('expcd_use') == 'yes' ) {
+		// The countdown plugin is only needed when this page shows the countdown
+		$content = exb_bar_content();
+		if ( $content['countdown'] ) {
 			wp_enqueue_script( 'exb_countdown', EXB_PATH . 'assets/js/vendor/jquery.countdown.js', array( 'jquery' ), '1.0', true );
 			$exb_deps[] = 'exb_countdown';
 		}
@@ -276,8 +361,9 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 		);
 
 		wp_localize_script( 'exb_script', 'exb', array(
-			'timeleft'     => strtotime( exb_get_option('exbcd_time_left') ) - strtotime( current_time( 'mysql' ) ),
+			'timeleft'     => strtotime( $content['countdown_to'] ) - strtotime( current_time( 'mysql' ) ),
 			'reset_cookie' => get_option( 'exb_reset_cookie', 2 ),
+			'message_key'  => exb_message_key(),
 		));
 	}
 

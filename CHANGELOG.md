@@ -5,13 +5,17 @@ All notable changes to ExpressBar are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - Unreleased
 
 ### Added
-- `uninstall.php` deletes the plugin's settings when it is deleted from the Plugins screen. Deactivating keeps them.
+- Per-page messages. Posts and pages get an ExpressBar box on their edit screen with three choices: the site-wide message, a custom message (with its own link text, URL and new-tab setting), or hiding the bar. A custom message replaces the site-wide message and countdown on that page and shows even if the page's type isn't ticked under "Show ExpressBar on". A blank custom message uses the site-wide text; blank link text means no link. Stored as `_exb_*` post meta.
+- A "Page-Specific Messages" list on the settings page, linking to every page that has its own message or hides the bar.
+- The bar stays out of the Beaver Builder editor, as it already did for Bricks.
+- `uninstall.php` deletes the plugin's settings and per-page meta when it is deleted from the Plugins screen. Deactivating keeps them.
 - Plugin header fields for WordPress.org: `Requires at least`, `Requires PHP`, `License` and `Text Domain`.
 
 ### Changed
+- The collapse cookie is named after the message (`exb-hide-<key>`), so collapsing one message doesn't keep a different message closed on another page, and editing a message opens it again for visitors who had collapsed it. Existing `exb-hide` cookies are ignored; they were session cookies, so they expire when the browser closes.
 - The bar's style settings and custom CSS are attached to the stylesheet with `wp_add_inline_style()` instead of a `<style>` block printed inside the bar.
 - Settings-page scripts and styles load only on the ExpressBar settings page, not on every admin screen.
 - The jQuery cookie, countdown and datetimepicker scripts now declare jQuery as a dependency and load in the footer with their own version numbers. They were passed `true` where the dependency list belongs.
@@ -19,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generic function names are prefixed (`register_mysettings()` is now `exb_register_settings()`), and the duplicate registration of the message setting is gone.
 - Every PHP file exits when loaded directly, and the plugin skips loading if another copy has already loaded.
 - readme.txt: rewritten description, five tags, current requirements, and the missing 1.0.6 entry. `package.json` now matches the plugin's version and GPLv3 license, which is the license DW Promobar was released under.
+
+### Fixed
+- Collapsing and then reopening the bar on the same page left it remembered as collapsed, because the toggle compared against the cookie as it was at page load. It now sets or clears the cookie from the bar's state after each click.
 
 ### Removed
 - The unused 200 KB Google Fonts list (`assets/font/gfonts_v2.txt`).

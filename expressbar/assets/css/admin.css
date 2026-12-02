@@ -70,3 +70,7 @@ body.settings_page_expressbar #wpadminbar .ab-top-secondary {
 .settings_page_expressbar .ajax-load span {
   display: none;
 }
+
+.settings_page_expressbar .exb-page-list {
+  max-width: 50em;
+}

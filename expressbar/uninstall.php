@@ -54,3 +54,16 @@ $exb_options = array(
 foreach ( $exb_options as $exb_option ) {
 	delete_option( $exb_option );
 }
+
+// Per-page settings from each page's ExpressBar box
+$exb_meta_keys = array(
+	'_exb_mode',
+	'_exb_bar_text',
+	'_exb_link_text',
+	'_exb_link_url',
+	'_exb_link_target',
+);
+
+foreach ( $exb_meta_keys as $exb_meta_key ) {
+	delete_post_meta_by_key( $exb_meta_key );
+}

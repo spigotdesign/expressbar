@@ -4,7 +4,7 @@ Tags: notification bar, announcement bar, top bar, countdown, promotion
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 1.1.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -16,6 +16,7 @@ ExpressBar adds a message bar to the top of your site. Show an announcement with
 
 * Start and stop the bar on a schedule.
 * Show it everywhere, or only on the front page, archives, tag pages, single posts or single pages.
+* Give any post or page its own message, or hide the bar there, from a box on its edit screen.
 * Hide it on phones, tablets or desktops.
 * Match your site with your own colors and font, or inherit the theme's font.
 * Fixed and sticky headers move down with the bar instead of being covered by it.
@@ -34,6 +35,14 @@ ExpressBar began as a fork of DW Promobar by DesignWall, which is no longer avai
 2. Front-end appearance
 
 == Changelog ==
+
+= 1.1.0 =
+- New: give any post or page its own message and link, or hide the bar on it, from the ExpressBar box on its edit screen. The settings page lists every page that has its own setting.
+- Collapsing the bar now applies only to that message, so a different message on another page still opens, and an edited message opens again.
+- Fix: collapsing and reopening the bar on the same page no longer leaves it remembered as collapsed.
+- Keep the bar out of the Beaver Builder editor.
+- Deleting the plugin now removes its settings.
+- Code cleanup for WordPress.org review: output escaping, translation-ready strings, settings-page assets load only on the settings page, and the inline styles use wp_add_inline_style().
 
 = 1.0.6 =
 - Only output the countdown markup and script when the countdown is turned on.

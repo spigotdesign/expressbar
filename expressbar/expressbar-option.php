@@ -233,6 +233,50 @@ function exb_settings_page() {
 			</tr>
 		</table>
 
+		<h3><?php esc_html_e( 'Page-Specific Messages', 'expressbar' ); ?></h3>
+		<p class="description"><?php esc_html_e( 'These pages show their own message or hide the bar. Change them in the ExpressBar box on each page\'s edit screen.', 'expressbar' ); ?></p>
+		<?php $exb_pages = exb_pages_with_own_bar(); ?>
+		<?php if ( $exb_pages ) : ?>
+		<table class="widefat striped exb-page-list">
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'Page', 'expressbar' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Bar', 'expressbar' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+			<?php foreach ( $exb_pages as $exb_page ) : ?>
+				<?php
+					$exb_page_title = get_the_title( $exb_page );
+					if ( $exb_page_title === '' ) {
+						$exb_page_title = __( '(no title)', 'expressbar' );
+					}
+					$exb_page_text = get_post_meta( $exb_page->ID, '_exb_bar_text', true );
+				?>
+				<tr>
+					<td>
+						<a href="<?php echo esc_url( get_edit_post_link( $exb_page->ID, 'raw' ) ); ?>"><?php echo esc_html( $exb_page_title ); ?></a>
+						<?php if ( $exb_page->post_status !== 'publish' ) : ?>
+							&mdash; <?php echo esc_html( get_post_status_object( $exb_page->post_status )->label ); ?>
+						<?php endif; ?>
+					</td>
+					<td>
+						<?php if ( get_post_meta( $exb_page->ID, '_exb_mode', true ) === 'hide' ) : ?>
+							<?php esc_html_e( 'Hidden', 'expressbar' ); ?>
+						<?php elseif ( $exb_page_text !== '' ) : ?>
+							<?php echo esc_html( $exb_page_text ); ?>
+						<?php else : ?>
+							<?php esc_html_e( 'Site-wide text with its own link', 'expressbar' ); ?>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php else : ?>
+		<p><?php esc_html_e( 'No pages have their own message yet.', 'expressbar' ); ?></p>
+		<?php endif; ?>
+
 		<h3><?php esc_html_e( 'Countdown Settings', 'expressbar' ); ?></h3>
 		<table class="form-table">
 			<tr>
