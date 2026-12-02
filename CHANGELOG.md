@@ -5,7 +5,12 @@ All notable changes to ExpressBar are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - Unreleased
+## [1.1.1] - 2026-12-02
+
+### Fixed
+- The bar deleted itself on page load whenever no stop time was set. `wp_localize_script()` sends every value as a string, so a blank stop time arrived as `"0"`, which JavaScript treats as true; the stop-time check then read it as a stop time in 1970. A countdown with no date had the same problem. Both values are now read as numbers, and 0 means not set. Introduced in 1.1.0.
+
+## [1.1.0] - 2026-12-02
 
 ### Added
 - Per-page messages. Posts and pages get an ExpressBar box on their edit screen with three choices: the site-wide message, a custom message (with its own link text, URL and new-tab setting), or hiding the bar. A custom message replaces the site-wide message and countdown on that page and shows even if the page's type isn't ticked under "Show ExpressBar on". A blank custom message uses the site-wide text; blank link text means no link. Stored as `_exb_*` post meta.

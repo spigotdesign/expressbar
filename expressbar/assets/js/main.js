@@ -105,9 +105,15 @@
 		}
 
 		$(document).ready(function(){
+			// wp_localize_script() sends every value as a string, so a blank
+			// stop time or countdown date arrives as "0", which is truthy.
+			// Read them as numbers; 0 means not set.
+			var exb_schedule_end = Number(exb_data.schedule_end) || 0;
+			var exb_countdown_to = Number(exb_data.countdown_end) || 0;
+
 			// A page cached before the stop time still carries the bar; drop it
 			// once the stop time has passed (schedule_end is a Unix timestamp)
-			if (exb_data.schedule_end && (new Date()).getTime() >= exb_data.schedule_end * 1000) {
+			if (exb_schedule_end > 0 && (new Date()).getTime() >= exb_schedule_end * 1000) {
 				$('#expressbar, .exb-action, .exb-close').remove();
 				$('body').removeClass('expressbar-enabled expressbar-open');
 				return;
@@ -117,9 +123,9 @@
 			// the absolute end time when given, so a cached page still shows
 			// the right time left; older markup only has seconds-left.
 			if (typeof $.fn.countdown === 'function') {
-				var exb_countdown_end = exb_data.countdown_end ?
-					exb_data.countdown_end * 1000 :
-					(new Date()).getTime() + (exb_data.timeleft * 1000);
+				var exb_countdown_end = exb_countdown_to > 0 ?
+					exb_countdown_to * 1000 :
+					(new Date()).getTime() + (Number(exb_data.timeleft) || 0) * 1000;
 				$('.exb-counter').countdown({
 					timestamp : exb_countdown_end,
 					callback: function(d, h, m, s){

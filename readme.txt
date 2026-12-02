@@ -4,7 +4,7 @@ Tags: notification bar, announcement bar, top bar, countdown, promotion
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -35,6 +35,9 @@ ExpressBar began as a fork of DW Promobar by DesignWall, which is no longer avai
 2. Front-end appearance
 
 == Changelog ==
+
+= 1.1.1 =
+- Fix: the bar no longer removes itself on page load when no stop time is set (introduced in 1.1.0).
 
 = 1.1.0 =
 - New: give any post or page its own message and link, or hide the bar on it, from the ExpressBar box on its edit screen. The settings page lists every page that has its own setting.
