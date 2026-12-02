@@ -16,7 +16,7 @@
 		$('[name=exb_bar_text]').keyup(function(){
 			var val = $(this).val(); 
 			if (val !== '') {
-				$('.exb-message .exb-content').html(val);
+				$('.exb-message .exb-content').text(val);
 			}
 		}).focusout(function(){ 
 			exb_fix_height();
@@ -30,7 +30,7 @@
 			var exb_message_link = $('.exb-message a').length;
 
 			if ( ! exb_message_link ) {
-				$('.exb-message span').after(' <a href="'+exb_link_url+'">'+ val +'</a>');
+				$('.exb-message span').after(' ', $('<a>').attr('href', exb_link_url));
 			}
 
 			if (val === '') {
@@ -41,7 +41,7 @@
 				$('.exb-message a').addClass('exb-button');
 			}
 
-			$('.exb-message a').html(val); 
+			$('.exb-message a').text(val);
 		}).focusout(function(){
 			exb_fix_height();
 		});
@@ -71,7 +71,7 @@
 		$('[name=exbcd_text]').keyup(function(){
 			var val = $(this).val(); 
 			if (val !== '') {
-				$('.exb-countdown .exbcd-content').html(val);
+				$('.exb-countdown .exbcd-content').text(val);
 			} 
 		}).focusout(function(){
 			exb_fix_height();
@@ -85,7 +85,7 @@
 			var exbcd_message_link = $('.exb-countdown a').length;
 
 			if ( ! exbcd_message_link ) {
-				$('.exbcd-content').after(' <a href="'+exbcd_link_url+'">'+ val +'</a>');
+				$('.exbcd-content').after(' ', $('<a>').attr('href', exbcd_link_url));
 			}
 
 			if (val === '') {
@@ -96,7 +96,7 @@
 				$('.exb-countdown a').addClass('exb-button');
 			}
 
-			$('.exb-countdown a').html(val);
+			$('.exb-countdown a').text(val);
 		}).focusout(function(){
 			exb_fix_height();
 		});
@@ -263,7 +263,7 @@
       } else {
       	$('.ajax-load img').fadeOut();
       	setTimeout(function(){
-      		$('.ajax-load span').fadeIn().html(resp.data);
+      		$('.ajax-load span').fadeIn().text(resp.data);
       		setTimeout(function(){
       			$('.ajax-load span').fadeOut();
       		},2000);
@@ -273,7 +273,7 @@
     .fail(function(jqXHR,textStatus){
       $('.ajax-load img').fadeOut();
     	setTimeout(function(){
-    		$('.ajax-load span').fadeIn().html('Error');
+    		$('.ajax-load span').fadeIn().text('Error');
     		setTimeout(function(){ 
       			$('.ajax-load span').fadeOut();
       		},2000);

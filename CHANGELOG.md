@@ -23,13 +23,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generic function names are prefixed (`register_mysettings()` is now `exb_register_settings()`), and the duplicate registration of the message setting is gone.
 - Every PHP file exits when loaded directly, and the plugin skips loading if another copy has already loaded.
 - readme.txt: rewritten description, five tags, current requirements, and the missing 1.0.6 entry. `package.json` now matches the plugin's version and GPLv3 license, which is the license DW Promobar was released under.
+- Only editors and administrators (`edit_others_posts`) see and can save the per-page ExpressBar box. The bar is site-wide chrome that a reviewer won't see in the post body, so authors and contributors don't get it. Change the capability with the `exb_page_capability` filter.
+- The settings-page list of page-specific messages shows each page's link text, or "No link".
 
 ### Fixed
 - Collapsing and then reopening the bar on the same page left it remembered as collapsed, because the toggle compared against the cookie as it was at page load. It now sets or clears the cookie from the bar's state after each click.
+- Link URLs with percent-encoded characters (`%20`, `%C3%A9`) were mangled on save. The two link URL settings are now sanitized as URLs, not text.
+- Saving the settings page blanked the custom CSS from older versions, because the option was registered but the form has no field for it. It is no longer registered, so saving leaves it alone.
+- On a cached page the countdown froze its "time left" at the moment the page was cached, and the bar kept showing after its stop time. The countdown end and stop time are now passed as absolute timestamps and checked against the visitor's clock.
+- A sticky header that turns static at smaller widths stayed offset after a resize, pushed down twice. Headers that stop being fixed or sticky are now released, and headers that become fixed while the bar is collapsed are picked up when it reopens. Resize handling waits for the resize to settle.
+- An "Allow to close" setting left over from an old version swapped the toggle for a close button that did nothing. The bar always shows the toggle.
+- A link with text but no URL printed an `<a>` that reloaded the page. A link now needs both.
+- Editing the countdown settings reopened collapsed bars on pages that don't show the countdown.
+- WP Rocket's Remove Unused CSS could strip the rules that open the bar and push the page down, because they use classes added after load. They are now safelisted.
+
+### Security
+- The settings-page live preview inserted typed text as HTML. It now inserts it as text.
+- A password-protected post's custom message no longer shows above its password form; until the password is entered, the post follows the site-wide bar settings.
+- The per-page box saves only to the post being edited, not to other posts WordPress saves in the same request (an auto-added menu item, a translation).
+- A font-family value with an unclosed quote could swallow the inline CSS after it. Unpaired quotes are removed.
+- Links that open in a new tab get `rel="noopener"`.
 
 ### Removed
 - The unused 200 KB Google Fonts list (`assets/font/gfonts_v2.txt`).
 - Commented-out settings for options that were removed in earlier versions.
+- A front-end script block that injected header offsets for a `.exb-push-page` class the plugin never adds.
 
 ## [1.0.6] - 2026-08-03
 

@@ -83,38 +83,45 @@
 			}, 600); // --exb-transition-speed (0.5s) + settle buffer
 		}
 
+		// Publish the bar's height for the CSS offset rules
 		function exb_fix_height() {
 			var exb_height = $('#expressbar').outerHeight();
-			document.documentElement.style.setProperty('--exb-height', exb_height + 'px');
-			var adminbar_height = $('.admin-bar #wpadminbar').outerHeight();
-			var total_height = exb_height + adminbar_height;
-			function exb_custom_style() {
-				$('#expressbar-custom-style').remove();
-				var css = '';
-				if($(window).width() <=600) {
-					css += 'body.exb-push-page.expressbar-open, body.exb-push-page.admin-bar.expressbar-open #wpadminbar {top:'+exb_height+'px}';
-					css += 'body.exb-push-page.expressbar-open.admin-bar .app-header{top:'+total_height+'px}';
-				} else {
-					css += 'body.exb-push-page.expressbar-open, body.exb-push-page.admin-bar.expressbar-open #wpadminbar {top:'+exb_height+'px}';
-					css += '.expressbar-open.exb-push-page .app-header{top:'+exb_height+'px}';
-					css += 'body.exb-push-page.expressbar-open.admin-bar .app-header{top:'+total_height+'px}';
-				}
-				$('<style id="expressbar-custom-style">'+css+'</style>').appendTo('body');
+			if (exb_height) {
+				document.documentElement.style.setProperty('--exb-height', exb_height + 'px');
 			}
+		}
 
-			setTimeout(function(){
-				exb_custom_style();
-				$('.expressbar-open .exb-action').click(function(){
-					exb_custom_style();
-				});
-			},1010);
+		// Stop offsetting tracked headers that are no longer fixed or sticky
+		// at the current size (e.g. sticky on desktop, static on mobile).
+		// Left tracked, a position: relative header would be pushed down by
+		// the offset rule on top of the body's own push.
+		function exb_untrack_unfixed_headers() {
+			$('.exb-tracked').each(function() {
+				var pos = window.getComputedStyle(this).position;
+				if (pos !== 'fixed' && pos !== 'sticky') {
+					$(this).removeClass('exb-tracked');
+				}
+			});
 		}
 
 		$(document).ready(function(){
-			// Countdown — skip if the countdown plugin did not load
+			// A page cached before the stop time still carries the bar; drop it
+			// once the stop time has passed (schedule_end is a Unix timestamp)
+			if (exb_data.schedule_end && (new Date()).getTime() >= exb_data.schedule_end * 1000) {
+				$('#expressbar, .exb-action, .exb-close').remove();
+				$('body').removeClass('expressbar-enabled expressbar-open');
+				return;
+			}
+
+			// Countdown — skip if the countdown plugin did not load. Count to
+			// the absolute end time when given, so a cached page still shows
+			// the right time left; older markup only has seconds-left.
 			if (typeof $.fn.countdown === 'function') {
+				var exb_countdown_end = exb_data.countdown_end ?
+					exb_data.countdown_end * 1000 :
+					(new Date()).getTime() + (exb_data.timeleft * 1000);
 				$('.exb-counter').countdown({
-					timestamp : (new Date()).getTime() + (exb_data.timeleft * 1000),
+					timestamp : exb_countdown_end,
 					callback: function(d, h, m, s){
 						if( d === 0 && h === 0 && m === 0 && s === 0 ) {
 							$('.exb-message').removeClass('hide');
@@ -141,8 +148,15 @@
 				}
 			},1000);
 
-			// Toggle — header offsets follow the body class via CSS
+			// Toggle — header offsets follow the body class via CSS. Before
+			// opening, re-scan for headers that became fixed or sticky since
+			// the last scan; while closed the offset rule doesn't apply, so
+			// their natural top measures cleanly.
 			$('.exb-action').click(function(){
+				if (!$('body').hasClass('expressbar-open')) {
+					exb_untrack_unfixed_headers();
+					exb_find_fixed_headers();
+				}
 				exb_animate_tracked();
 				$('body').toggleClass('expressbar-open');
 			});
@@ -193,14 +207,22 @@
 			}
 		});
 
+		var exb_resize_timer;
 		$(window).resize(function(){
 			exb_fix_height();
-			// Pick up elements that became fixed/sticky at this viewport size.
-			// Already-tracked headers keep their recorded --exb-original-top;
-			// the CSS rule re-derives their offset from --exb-height alone.
-			if ($('body').hasClass('expressbar-open')) {
-				exb_find_fixed_headers();
-			}
+			// The header scans read computed styles across the page, so wait
+			// for the resize burst (mobile URL bar, window drag) to settle.
+			clearTimeout(exb_resize_timer);
+			exb_resize_timer = setTimeout(function() {
+				exb_untrack_unfixed_headers();
+				// Pick up elements that became fixed/sticky at this viewport
+				// size. Already-tracked headers keep their recorded
+				// --exb-original-top; the CSS rule re-derives their offset
+				// from --exb-height alone.
+				if ($('body').hasClass('expressbar-open')) {
+					exb_find_fixed_headers();
+				}
+			}, 150);
 		});
 	}
 

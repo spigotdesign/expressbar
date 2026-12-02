@@ -116,6 +116,12 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 				return '';
 			}
 			$mode = get_post_meta( $post_id, '_exb_mode', true );
+
+			// Don't reveal a protected post's own message on its password form
+			if ( $mode === 'custom' && post_password_required( $post_id ) ) {
+				return '';
+			}
+
 			return in_array( $mode, array( 'custom', 'hide' ), true ) ? $mode : '';
 		}
 	}
@@ -160,7 +166,37 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 	// message closed on another page, and changing a message reopens it.
 	if ( ! function_exists( 'exb_message_key' )) {
 		function exb_message_key() {
-			return substr( md5( wp_json_encode( exb_bar_content() ) ), 0, 10 );
+			$content = exb_bar_content();
+
+			// Countdown settings only matter where the countdown shows
+			if ( ! $content['countdown'] ) {
+				unset(
+					$content['countdown_text'],
+					$content['countdown_link_text'],
+					$content['countdown_link_url'],
+					$content['countdown_link_target'],
+					$content['countdown_to']
+				);
+			}
+
+			return substr( md5( wp_json_encode( $content ) ), 0, 10 );
+		}
+	}
+
+	// Convert a date/time typed in the settings (site's timezone) to a Unix
+	// timestamp, for front-end checks that must not depend on when the page
+	// was cached. 0 when blank or unreadable.
+	if ( ! function_exists( 'exb_local_timestamp' )) {
+		function exb_local_timestamp( $value ) {
+			if ( $value == '' ) {
+				return 0;
+			}
+			try {
+				$date = new DateTime( $value, wp_timezone() );
+			} catch ( Exception $e ) {
+				return 0;
+			}
+			return $date->getTimestamp();
 		}
 	}
 
@@ -206,17 +242,19 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 		}
 	}
 
-	// Print one of the bar's optional links, escaped at output.
+	// Print one of the bar's optional links, escaped at output. Needs both
+	// link text and a URL; with no URL the "link" would just reload the page.
 	if ( ! function_exists( 'exb_the_link' )) {
 		function exb_the_link( $text, $url, $target, $class ) {
-			if ( $text == '' ) {
+			if ( $text == '' || $url == '' ) {
 				return;
 			}
 			printf(
-				' <a class="%1$s" href="%2$s" target="%3$s">%4$s</a>',
+				' <a class="%1$s" href="%2$s" target="%3$s"%4$s>%5$s</a>',
 				esc_attr( $class ),
 				esc_url( $url ),
 				esc_attr( $target ),
+				$target === '_blank' ? ' rel="noopener"' : '',
 				esc_html( $text )
 			);
 		}
@@ -238,7 +276,14 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 
 			$exb_font_family = exb_get_option('exb_font_family');
 			if ( $exb_font_family != '' ) {
-				$vars[] = '--exb-font-family: ' . preg_replace( '/[^a-zA-Z0-9 ,\'"\-]/', '', $exb_font_family ) . ';';
+				$exb_font_family = preg_replace( '/[^a-zA-Z0-9 ,\'"\-]/', '', $exb_font_family );
+				// An unclosed quote would swallow the declarations after it
+				foreach ( array( '"', "'" ) as $quote ) {
+					if ( substr_count( $exb_font_family, $quote ) % 2 ) {
+						$exb_font_family = str_replace( $quote, '', $exb_font_family );
+					}
+				}
+				$vars[] = '--exb-font-family: ' . $exb_font_family . ';';
 			}
 
 			$colors = array(
@@ -260,7 +305,8 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 				$vars[] = '--exb-border-width: 0;';
 			}
 
-			$css = ':root { ' . implode( ' ', $vars ) . ' }';
+			// One declaration per line, readable in the page source
+			$css = ":root {\n" . implode( "\n", $vars ) . "\n}";
 
 			$exb_custom_style = exb_get_option('exb_custom_style');
 			if ( $exb_custom_style != '' ) {
@@ -302,10 +348,10 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 			$exbcd_text = __('Hello. Add your message here.','expressbar');
 		}
 
+		// Always the collapse toggle. A leftover "Allow to close" value from
+		// an old version used to swap in a close button that main.js never
+		// wires up, leaving an X that did nothing.
 		$exb_action_class = 'exb-action';
-		if ( exb_get_option('exb_close') == 'yes' ) {
-			$exb_action_class = 'exb-close';
-		}
 	?>
 		<div id="expressbar" class="exb-bar <?php echo esc_attr( $exb_remain_top ); ?> ">
 			<div class="exb-inner">
@@ -360,10 +406,16 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 			true
 		);
 
+		// countdown_end and schedule_end are absolute Unix timestamps so the
+		// browser can judge them against its own clock: a cached page would
+		// otherwise freeze "seconds left" at the moment it was cached.
+		// timeleft stays for pages cached with older markup.
 		wp_localize_script( 'exb_script', 'exb', array(
-			'timeleft'     => strtotime( $content['countdown_to'] ) - strtotime( current_time( 'mysql' ) ),
-			'reset_cookie' => get_option( 'exb_reset_cookie', 2 ),
-			'message_key'  => exb_message_key(),
+			'timeleft'      => strtotime( $content['countdown_to'] ) - strtotime( current_time( 'mysql' ) ),
+			'countdown_end' => exb_local_timestamp( $content['countdown_to'] ),
+			'schedule_end'  => exb_local_timestamp( exb_get_option('exb_end') ),
+			'reset_cookie'  => get_option( 'exb_reset_cookie', 2 ),
+			'message_key'   => exb_message_key(),
 		));
 	}
 
@@ -424,6 +476,14 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 	if ( ! function_exists( 'exb_rocket_rucss_safelist' )) {
 		function exb_rocket_rucss_safelist( $safelist ) {
 			return array_merge( $safelist, array(
+				// Every bar rule is scoped under body.expressbar-enabled, and
+				// the rules that open the bar and push the page and sticky
+				// headers down use classes main.js adds after load, which
+				// RUCSS can't see in the page
+				'.expressbar-enabled',
+				'.expressbar-open',
+				'.exb-tracked',
+				'.exb-animating',
 				'#expressbar',
 				'.exb-bar',
 				'.exb-inner',

@@ -43,10 +43,8 @@ function exb_register_settings() {
 		//Text content
 		'exb_bar_text',
 		'exb_link_text',
-		'exb_link_url',
 		'exbcd_text',
 		'exbcd_link_text',
-		'exbcd_link_url',
 
 		//Typography — font-family stack; blank inherits the theme font.
 		'exb_font_family',
@@ -81,12 +79,20 @@ function exb_register_settings() {
 		register_setting( 'exb-settings-group', $value, $color_args );
 	}
 
-	// Custom CSS — strip all tags so it cannot break out of the <style> block.
-	register_setting( 'exb-settings-group', 'exb_custom_style', array(
+	// Link URLs — sanitize_text_field would strip percent-encoded characters
+	// (%20, %C3%A9) and break the link.
+	$url_args = array(
 		'type'              => 'string',
-		'sanitize_callback' => 'wp_strip_all_tags',
+		'sanitize_callback' => 'esc_url_raw',
 		'default'           => NULL,
-	) );
+	);
+	register_setting( 'exb-settings-group', 'exb_link_url', $url_args );
+	register_setting( 'exb-settings-group', 'exbcd_link_url', $url_args );
+
+	// exb_custom_style (custom CSS from older versions) is deliberately not
+	// registered: the form has no field for it, and options.php blanks any
+	// registered option missing from the form on every save. It is still
+	// printed, stripped of tags, by exb_inline_css().
 }
 
 function exb_settings_page() {
@@ -252,6 +258,10 @@ function exb_settings_page() {
 						$exb_page_title = __( '(no title)', 'expressbar' );
 					}
 					$exb_page_text = get_post_meta( $exb_page->ID, '_exb_bar_text', true );
+					$exb_page_link = get_post_meta( $exb_page->ID, '_exb_link_text', true );
+					if ( get_post_meta( $exb_page->ID, '_exb_link_url', true ) == '' ) {
+						$exb_page_link = '';
+					}
 				?>
 				<tr>
 					<td>
@@ -263,10 +273,20 @@ function exb_settings_page() {
 					<td>
 						<?php if ( get_post_meta( $exb_page->ID, '_exb_mode', true ) === 'hide' ) : ?>
 							<?php esc_html_e( 'Hidden', 'expressbar' ); ?>
-						<?php elseif ( $exb_page_text !== '' ) : ?>
-							<?php echo esc_html( $exb_page_text ); ?>
 						<?php else : ?>
-							<?php esc_html_e( 'Site-wide text with its own link', 'expressbar' ); ?>
+							<?php if ( $exb_page_text !== '' ) : ?>
+								<?php echo esc_html( $exb_page_text ); ?>
+							<?php else : ?>
+								<em><?php esc_html_e( 'Site-wide text', 'expressbar' ); ?></em>
+							<?php endif; ?>
+							<?php if ( $exb_page_link !== '' ) : ?>
+								&middot; <?php
+									/* translators: %s: the page's link text */
+									printf( esc_html__( 'Link: %s', 'expressbar' ), esc_html( $exb_page_link ) );
+								?>
+							<?php else : ?>
+								&middot; <?php esc_html_e( 'No link', 'expressbar' ); ?>
+							<?php endif; ?>
 						<?php endif; ?>
 					</td>
 				</tr>

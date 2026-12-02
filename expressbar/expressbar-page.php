@@ -26,7 +26,17 @@ function exb_page_post_types() {
 	return apply_filters( 'exb_page_post_types', array_values( $types ) );
 }
 
+// Who can set a page's bar. The bar is site-wide chrome that reviewers won't
+// see in the post body, so it takes an editor (or admin), not an author or
+// contributor. Change it with the exb_page_capability filter.
+function exb_page_capability() {
+	return apply_filters( 'exb_page_capability', 'edit_others_posts' );
+}
+
 function exb_add_page_meta_box() {
+	if ( ! current_user_can( exb_page_capability() ) ) {
+		return;
+	}
 	foreach ( exb_page_post_types() as $type ) {
 		add_meta_box( 'exb-page-bar', __( 'ExpressBar', 'expressbar' ), 'exb_render_page_meta_box', $type, 'side' );
 	}
@@ -65,7 +75,7 @@ function exb_render_page_meta_box( $post ) {
 		<p>
 			<label><input type="checkbox" name="exb_page_link_target" value="_blank" <?php checked( get_post_meta( $post->ID, '_exb_link_target', true ), '_blank' ); ?>> <?php esc_html_e( 'Open link in a new tab', 'expressbar' ); ?></label>
 		</p>
-		<p class="description"><?php esc_html_e( 'Replaces the site-wide message and countdown on this page, and shows here even if this page type is not ticked under "Show ExpressBar on". Leave the message blank to use the site-wide text, or the link text blank for no link.', 'expressbar' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Replaces the site-wide message and countdown on this page, and shows here even if this page type is not ticked under "Show ExpressBar on". Leave the message blank to use the site-wide text. The link shows only when both its text and URL are filled in.', 'expressbar' ); ?></p>
 	</div>
 
 	<p class="description exb-page-note"><?php esc_html_e( 'The bar must be turned on in Settings > ExpressBar.', 'expressbar' ); ?></p>
@@ -99,7 +109,17 @@ function exb_save_page_meta_box( $post_id ) {
 	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
 		return;
 	}
-	if ( wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+	if ( wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) || ! current_user_can( exb_page_capability() ) ) {
+		return;
+	}
+
+	// save_post also fires for any other post saved during this request (a
+	// menu item auto-added for a new page, a translation, a child post), and
+	// $_POST still holds this box's fields. Only save to the post being edited.
+	if ( ! isset( $_POST['post_ID'] ) || (int) $_POST['post_ID'] !== (int) $post_id ) {
+		return;
+	}
+	if ( ! in_array( get_post_type( $post_id ), exb_page_post_types(), true ) ) {
 		return;
 	}
 

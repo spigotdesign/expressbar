@@ -41,6 +41,13 @@ ExpressBar began as a fork of DW Promobar by DesignWall, which is no longer avai
 - Collapsing the bar now applies only to that message, so a different message on another page still opens, and an edited message opens again.
 - Fix: collapsing and reopening the bar on the same page no longer leaves it remembered as collapsed.
 - Keep the bar out of the Beaver Builder editor.
+- Only editors and administrators can set a page's own message (filter: exb_page_capability).
+- Fix: on cached pages the countdown now shows the right time left, and the bar disappears at its stop time.
+- Fix: link URLs with encoded characters (%20) are no longer mangled on save.
+- Fix: saving the settings no longer blanks custom CSS from older versions.
+- Fix: a sticky header that turns static on smaller screens is no longer pushed down twice after a resize.
+- Fix: a leftover "Allow to close" setting no longer shows a close button that does nothing.
+- Security: the settings preview inserts typed text as text, a password-protected post's own message stays hidden until the password is entered, and new-tab links get rel="noopener".
 - Deleting the plugin now removes its settings.
 - Code cleanup for WordPress.org review: output escaping, translation-ready strings, settings-page assets load only on the settings page, and the inline styles use wp_add_inline_style().
 
