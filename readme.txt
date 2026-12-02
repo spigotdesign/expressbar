@@ -4,7 +4,7 @@ Tags: notification bar, announcement bar, top bar, countdown, promotion
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -35,6 +35,9 @@ ExpressBar began as a fork of DW Promobar by DesignWall, which is no longer avai
 2. Front-end appearance
 
 == Changelog ==
+
+= 1.1.2 =
+- Fix: fixed headers that leave their position to the browser, such as Beaver Themer's pinned header, now slide down with the page when the bar opens instead of jumping.
 
 = 1.1.1 =
 - Fix: the bar no longer removes itself on page load when no stop time is set (introduced in 1.1.0).

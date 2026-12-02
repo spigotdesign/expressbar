@@ -5,6 +5,11 @@ All notable changes to ExpressBar are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-02
+
+### Fixed
+- A fixed header whose `top` is left as `auto` jumped straight to its open position while the page slid down beneath it. Beaver Themer's pinned header is one such header (seen on MoneyMinder). A transition can't animate from `auto`, so while the bar opens or closes, each tracked header now gets its closed position as a number (`--exb-original-top`), and `main.js` applies it before the body class changes. Headers that set `top` themselves, like the Bricks sticky header, animate as before.
+
 ## [1.1.1] - 2026-12-02
 
 ### Fixed

@@ -78,6 +78,13 @@
 			}
 			var headers = $('.exb-tracked');
 			headers.addClass('exb-animating');
+			// Apply the closed-position top now (see main.css), before the
+			// caller flips the body class: reading the computed style makes
+			// the browser settle it, so the flip animates from a number
+			// instead of from a theme's top: auto.
+			headers.each(function() {
+				window.getComputedStyle(this).top;
+			});
 			setTimeout(function() {
 				headers.removeClass('exb-animating');
 			}, 600); // --exb-transition-speed (0.5s) + settle buffer

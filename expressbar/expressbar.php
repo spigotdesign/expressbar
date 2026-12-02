@@ -3,7 +3,7 @@
 Plugin Name: ExpressBar
 Plugin URI: https://spigotdesign.com/
 Description: A notification bar for the top of your site, with an optional countdown.
-Version: 1.1.1
+Version: 1.1.2
 Requires at least: 5.8
 Requires PHP: 7.4
 Author: Spigot Design
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // Skip everything if another copy of the plugin has already loaded.
 if ( ! defined( 'EXB_VERSION' ) ) {
 
-	define( 'EXB_VERSION', '1.1.1' );
+	define( 'EXB_VERSION', '1.1.2' );
 	define( 'EXB_FOLDER', plugin_dir_path(__FILE__) );
 	define( 'EXB_PATH', plugin_dir_url(__FILE__) );
 

@@ -119,6 +119,16 @@ body.expressbar-enabled .exb-tracked.exb-animating {
   transition: top var(--exb-transition-speed) !important;
 }
 
+/* Many themes leave a fixed header's top as auto (Beaver Themer's pinned
+   header, for one), and a transition can't animate from auto: the header
+   jumped straight to its open position while the page slid down. While
+   animating, a tracked header gets its closed position as a number, so
+   the transition runs from there (main.js applies it before the body
+   class changes). */
+body.expressbar-enabled:not(.expressbar-open) .exb-tracked.exb-animating {
+  top: var(--exb-original-top, 0px) !important;
+}
+
 /* Fixed/sticky headers are offset here, not by JS measurement. The JS
    records each header's natural top once (--exb-original-top, set before
    .exb-tracked is applied) and maintains --exb-height on <html>; the
