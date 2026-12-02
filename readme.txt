@@ -1,25 +1,42 @@
 === ExpressBar ===
-Contributors: Spgigot Design, DesignWall
-Tags: promotion ,topbar, header bar, quick notice, bar, notification bar, countdown, responsive
-Tested up to: 5.6
-Stable tag: 1.0.5
+Contributors: Spigot Design, DesignWall
+Tags: notification bar, announcement bar, top bar, countdown, promotion
+Requires at least: 5.8
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 1.0.6
 License: GPLv3
-License URI: http://www.gnu.org/licenses/gpl-3.0.html
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
+
+A message bar for the top of your site, with an optional link and countdown, that moves sticky headers down instead of covering them.
 
 == Description ==
-A clean and simple WordPress plugin that allows you to have a promotion and message bar displayed at the top of your site. You can have a meaningful message or simply a catchy message for your promotion within a few simple setup. You can even have a countdown clock. All these features can be easily configured in the admin panel. You have a control over the entire bar from text message, countdown time to text and link colors.
+
+ExpressBar adds a message bar to the top of your site. Show an announcement with an optional link or button, or count down to a date and switch to your message when the countdown ends.
+
+* Start and stop the bar on a schedule.
+* Show it everywhere, or only on the front page, archives, tag pages, single posts or single pages.
+* Hide it on phones, tablets or desktops.
+* Match your site with your own colors and font, or inherit the theme's font.
+* Fixed and sticky headers move down with the bar instead of being covered by it.
+* Keeps working with performance plugins that delay JavaScript or remove unused CSS, such as WP Rocket.
+
+ExpressBar began as a fork of DW Promobar by DesignWall, which is no longer available. It has since had security fixes, a reworked front end and new features.
 
 == Installation ==
 
-1. Upload `expressbar` to the `/wp-content/plugins/` directory
-2. Activate the plugin through the 'Plugins' menu in WordPress
-3. Log In to your WordPress Dashboard and go to menu `Dashboard > Settings > Expressbar` to configure Expressbar
+1. Upload the `expressbar` folder to the `/wp-content/plugins/` directory, or install the plugin from the Plugins screen.
+2. Activate the plugin through the Plugins screen in WordPress.
+3. Go to Settings > ExpressBar to write your message and turn the bar on.
 
 == Screenshots ==
 1. Back-end settings
 2. Front-end appearance
 
 == Changelog ==
+
+= 1.0.6 =
+- Only output the countdown markup and script when the countdown is turned on.
 
 = 1.0.5 =
 - Fix the bar vanishing instantly when closed: it now stays above the page and slides out, matching the open animation.

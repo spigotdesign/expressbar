@@ -5,6 +5,30 @@ All notable changes to ExpressBar are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `uninstall.php` deletes the plugin's settings when it is deleted from the Plugins screen. Deactivating keeps them.
+- Plugin header fields for WordPress.org: `Requires at least`, `Requires PHP`, `License` and `Text Domain`.
+
+### Changed
+- The bar's style settings and custom CSS are attached to the stylesheet with `wp_add_inline_style()` instead of a `<style>` block printed inside the bar.
+- Settings-page scripts and styles load only on the ExpressBar settings page, not on every admin screen.
+- The jQuery cookie, countdown and datetimepicker scripts now declare jQuery as a dependency and load in the footer with their own version numbers. They were passed `true` where the dependency list belongs.
+- All settings-page output is escaped at the point it is printed, and every string uses the `expressbar` text domain.
+- Generic function names are prefixed (`register_mysettings()` is now `exb_register_settings()`), and the duplicate registration of the message setting is gone.
+- Every PHP file exits when loaded directly, and the plugin skips loading if another copy has already loaded.
+- readme.txt: rewritten description, five tags, current requirements, and the missing 1.0.6 entry. `package.json` now matches the plugin's version and GPLv3 license, which is the license DW Promobar was released under.
+
+### Removed
+- The unused 200 KB Google Fonts list (`assets/font/gfonts_v2.txt`).
+- Commented-out settings for options that were removed in earlier versions.
+
+## [1.0.6] - 2026-08-03
+
+### Changed
+- The countdown markup and `jquery.countdown.js` are only output when the countdown is turned on. The settings-page preview still renders the markup so the toggle works live.
+
 ## [1.0.5] - 2026-07-14
 
 ### Fixed

@@ -2,14 +2,25 @@
 /*
 Plugin Name: ExpressBar
 Plugin URI: https://spigotdesign.com/
-Description:  Custom notification bar.
+Description: A notification bar for the top of your site, with an optional countdown.
 Version: 1.0.6
+Requires at least: 5.8
+Requires PHP: 7.4
 Author: Spigot Design
 Author URI: https://spigotdesign.com
+License: GPLv3
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
+Text Domain: expressbar
 */
 
-if ( ! function_exists('exb')) {
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
+// Skip everything if another copy of the plugin has already loaded.
+if ( ! defined( 'EXB_VERSION' ) ) {
+
+	define( 'EXB_VERSION', '1.0.6' );
 	define( 'EXB_FOLDER', plugin_dir_path(__FILE__) );
 	define( 'EXB_PATH', plugin_dir_url(__FILE__) );
 
@@ -21,44 +32,28 @@ if ( ! function_exists('exb')) {
 			if( $options != '' ) {
 				return $options;
 			}
-			return $default; 
-		}	
+			return $default;
+		}
 	}
 
 	if ( ! function_exists( 'exb_body_class' )) {
 		function exb_body_class($classes) {
-			$exb_enabled = exb_get_option('exb_enable');
-			$exb_push_page = exb_get_option('exp_push_page');
-			$exb_remain_top = exb_get_option('exb_remain_top');
-			// $exb_show_bottom = exb_get_option('exb_show_bottom');
-			$exb_close = exb_get_option('exb_close');
-			$exb_responsive_extra_small = exb_get_option('exb_responsive_extra_small');
-			$exb_responsive_small = exb_get_option('exb_responsive_small');
-			$exb_responsive_medium = exb_get_option('exb_responsive_medium');
-			$exb_responsive_large = exb_get_option('exb_responsive_large');
-
-			$current_theme = wp_get_theme();
-			if($exb_enabled == 'yes') {
+			if ( exb_get_option('exb_enable') == 'yes' ) {
 				$classes[] = 'expressbar-enabled';
-				if ( $exb_push_page == 'push') {
-					//$classes[] = 'exb-push-page';
-				} else {
-					//$classes[] = 'exb-cover-page';
-				}
-				/* remove allow-close
-				if ( $exb_close == 'yes' ) {
-					$classes[] = 'exb-allow-close';
-				} */
-				
-				/* Remove remain at top option - default yes
-				if ( $exb_remain_top == 'remain-top' ) $classes[] = 'exb-remain-top';
-				*/
-				if ($exb_responsive_extra_small) $classes[] = 'exb_responsive_extra_small';
-				if ($exb_responsive_small) $classes[] = 'exb_responsive_small';
-				if ($exb_responsive_medium) $classes[] = 'exb_responsive_medium';
-				if ($exb_responsive_large) $classes[] = 'exb_responsive_large';
-		};
 
+				// Screen sizes the bar is hidden on
+				$breakpoints = array(
+					'exb_responsive_extra_small',
+					'exb_responsive_small',
+					'exb_responsive_medium',
+					'exb_responsive_large',
+				);
+				foreach ( $breakpoints as $breakpoint ) {
+					if ( exb_get_option( $breakpoint ) ) {
+						$classes[] = $breakpoint;
+					}
+				}
+			}
 
 			return $classes;
 		}
@@ -94,110 +89,145 @@ if ( ! function_exists('exb')) {
 		}
 	}
 
+	// Whether the "Show ExpressBar on" settings include the current view.
+	// With nothing ticked, the bar shows everywhere.
+	if ( ! function_exists( 'exb_show_on_current_page' )) {
+		function exb_show_on_current_page() {
+			$is_front_page = exb_get_option('exb_front_page', false);
+			$is_archives = exb_get_option('exb_archives', false);
+			$is_tags = exb_get_option('exb_tags', false);
+			$is_single_post = exb_get_option('exb_single_post', false);
+			$is_single_page = exb_get_option('exb_single_page', false);
+
+			return (
+				( $is_front_page && is_front_page() ) ||
+				( $is_archives && is_archive() ) ||
+				( $is_tags && is_tag() ) ||
+				( $is_single_post && is_single() ) ||
+				( $is_single_page && is_page() ) ||
+				( ! $is_front_page && ! $is_archives && ! $is_tags && ! $is_single_post && ! $is_single_page )
+			);
+		}
+	}
+
+	// Whether now falls inside the optional start/stop window. A blank start
+	// means the bar has already started; a blank stop means it never stops.
+	if ( ! function_exists( 'exb_is_scheduled' )) {
+		function exb_is_scheduled() {
+			$exb_start = strtotime( exb_get_option('exb_start') );
+			$exb_end = strtotime( exb_get_option('exb_end') );
+			$exb_now = strtotime( current_time( 'mysql' ) );
+
+			return $exb_start < $exb_now && ( $exb_now < $exb_end || $exb_end === false );
+		}
+	}
+
+	// Print one of the bar's optional links, escaped at output.
+	if ( ! function_exists( 'exb_the_link' )) {
+		function exb_the_link( $text, $url, $target, $class ) {
+			if ( $text == '' ) {
+				return;
+			}
+			printf(
+				' <a class="%1$s" href="%2$s" target="%3$s">%4$s</a>',
+				esc_attr( $class ),
+				esc_url( $url ),
+				esc_attr( $target ),
+				esc_html( $text )
+			);
+		}
+	}
+
+	// Reduce a stored color to characters a CSS color can contain, so it
+	// cannot end the declaration or the <style> element it is printed in.
+	if ( ! function_exists( 'exb_css_value' )) {
+		function exb_css_value( $value ) {
+			return preg_replace( '/[^#a-zA-Z0-9(),.%\s-]/', '', $value );
+		}
+	}
+
+	// The bar's style settings as CSS custom properties, followed by any
+	// custom CSS. Attached after main.css with wp_add_inline_style().
+	if ( ! function_exists( 'exb_inline_css' )) {
+		function exb_inline_css() {
+			$vars = array();
+
+			$exb_font_family = exb_get_option('exb_font_family');
+			if ( $exb_font_family != '' ) {
+				$vars[] = '--exb-font-family: ' . preg_replace( '/[^a-zA-Z0-9 ,\'"\-]/', '', $exb_font_family ) . ';';
+			}
+
+			$colors = array(
+				'exb_background_color' => '--exb-bg',
+				'exb_font_color'       => '--exb-text-color',
+				'exb_border_color'     => '--exb-border-color',
+				'exb_link_color'       => '--exb-link-color',
+				'exb_button_color'     => '--exb-button-bg',
+			);
+			foreach ( $colors as $option => $property ) {
+				$color = exb_get_option( $option );
+				if ( $color != '' ) {
+					$vars[] = $property . ': ' . exb_css_value( $color ) . ';';
+				}
+			}
+
+			// No border color means no border
+			if ( exb_get_option('exb_border_color') == '' ) {
+				$vars[] = '--exb-border-width: 0;';
+			}
+
+			$css = ':root { ' . implode( ' ', $vars ) . ' }';
+
+			$exb_custom_style = exb_get_option('exb_custom_style');
+			if ( $exb_custom_style != '' ) {
+				$css .= "\n" . wp_strip_all_tags( $exb_custom_style );
+			}
+
+			return $css;
+		}
+	}
+
 	function expressbar() {
 		if ( exb_is_builder() ) {
 			return;
 		}
-		$current_theme = wp_get_theme();
-		$is_front_page = exb_get_option('exb_front_page', false);
-		$is_archives = exb_get_option('exb_archives', false);
-		$is_tags = exb_get_option('exb_tags', false);
-		$is_single_post = exb_get_option('exb_single_post', false);
-		$is_single_page = exb_get_option('exb_single_page', false);
-		if ( 
-			( $is_front_page && is_front_page() ) || 
-			( $is_archives && is_archive() ) || 
-			( $is_tags && is_tag() ) ||
-			( $is_single_post && is_single() ) ||
-			( $is_single_page && is_page() ) ||
-			( ! $is_front_page && ! $is_archives && ! $is_tags && ! $is_single_post && ! $is_single_page ) || 
-			is_admin()
-		) :
+		// The settings-page preview always renders
+		if ( ! is_admin() && ! exb_show_on_current_page() ) {
+			return;
+		}
 
 		$exb_remain_top = exb_get_option('exb_remain_top');
+		$exb_link_style = exb_get_option('exb_link_style');
 		$expcd_use = exb_get_option('expcd_use');
 
-		$exbcd_link_text = exb_get_option('exbcd_link_text');
-		$exbcd_link_url = exb_get_option('exbcd_link_url');
-		$exbcd_link_target = exb_get_option('exbcd_link_target');
-
-		$exb_link_text = exb_get_option('exb_link_text');
-		$exb_link_url = exb_get_option('exb_link_url');
-		$exb_link_target = exb_get_option('exb_link_target');
-
-		$exb_font_family = exb_get_option('exb_font_family');
-		// $exb_font_size = exb_get_option('exb_font_size');
-		$exb_background_color = exb_get_option('exb_background_color');
-		// $exb_background_image = exb_get_option('exb_background_image');
-		$exb_font_color = exb_get_option('exb_font_color');
-		$exb_border_color = exb_get_option('exb_border_color');
-		$exb_link_color = exb_get_option('exb_link_color');
-		$exb_link_style = exb_get_option('exb_link_style');
-		$exb_button_color = exb_get_option('exb_button_color');
-		$exb_custom_style = exb_get_option('exb_custom_style');
-
-		$exb_link = '';
-		if ( $exb_link_text != '' ) {
-			$exb_link = ' <a class="'. esc_attr( $exb_link_style ) .'" href="'. esc_url( $exb_link_url ) .'" target="'. esc_attr( $exb_link_target ) .'">' . esc_html( $exb_link_text ) . '</a>';
+		// The countdown replaces the message until it reaches zero
+		$exbcd_hide = 'hide';
+		$exb_hide = '';
+		if ($expcd_use == 'yes') {
+			$exbcd_hide = '';
+			$exb_hide = 'hide';
 		}
 
-		$exbcd_link = '';
-		if ( $exbcd_link_text != '' ) {
-			$exbcd_link = ' <a class="'. esc_attr( $exb_link_style ) .'" href="'. esc_url( $exbcd_link_url ) .'" target="'. esc_attr( $exbcd_link_target ) .'">' . esc_html( $exbcd_link_text ) . '</a>';
+		$exb_bar_text = exb_get_option('exb_bar_text');
+		if ( $exb_bar_text == '' ) {
+			$exb_bar_text = __('Hello. Add your message here.','expressbar');
+		}
+
+		$exbcd_text = exb_get_option('exbcd_text');
+		if ( $exbcd_text == '' ) {
+			$exbcd_text = __('Hello. Add your message here.','expressbar');
+		}
+
+		$exb_action_class = 'exb-action';
+		if ( exb_get_option('exb_close') == 'yes' ) {
+			$exb_action_class = 'exb-close';
 		}
 	?>
-		<style>
-			:root {
-				<?php if( $exb_font_family != '' ) : ?>
-				--exb-font-family: <?php echo preg_replace( '/[^a-zA-Z0-9 ,\'"\-]/', '', $exb_font_family ); ?>;
-				<?php endif; ?>
-				<?php if( $exb_background_color != '' ) : ?>
-				--exb-bg: <?php echo esc_attr( $exb_background_color ); ?>;
-				<?php endif; ?>
-				<?php if( $exb_font_color != '' ) : ?>
-				--exb-text-color: <?php echo esc_attr( $exb_font_color ); ?>;
-				<?php endif; ?>
-				<?php if( $exb_border_color != '' ) : ?>
-				--exb-border-color: <?php echo esc_attr( $exb_border_color ); ?>;
-				<?php else : ?>
-				--exb-border-width: 0;
-				<?php endif; ?>
-				<?php if( $exb_link_color != '' ) : ?>
-				--exb-link-color: <?php echo esc_attr( $exb_link_color ); ?>;
-				<?php endif; ?>
-				<?php if( $exb_button_color != '' ) : ?>
-				--exb-button-bg: <?php echo esc_attr( $exb_button_color ); ?>;
-				<?php endif; ?>
-			}
-			<?php if( $exb_custom_style != '' ) : ?>
-			<?php echo wp_strip_all_tags( $exb_custom_style ); ?>
-			<?php endif; ?>
-		</style>
-		
 		<div id="expressbar" class="exb-bar <?php echo esc_attr( $exb_remain_top ); ?> ">
 			<div class="exb-inner">
-				<?php 
-					$exbcd_hide = 'hide';
-					$exb_hide = '';
-					if ($expcd_use == 'yes') {
-						$exbcd_hide = '';
-						$exb_hide = 'hide';
-					}
-
-					$exb_bar_text = exb_get_option('exb_bar_text');
-					if ( $exb_bar_text == '' ) {
-						$exb_bar_text = __('Hello. Add your message here.','expressbar');
-					}
-
-					$exbcd_text = exb_get_option('exbcd_text');
-					if ( $exbcd_text == '' ) {
-						$exbcd_text = __('Hello. Add your message here.','expressbar');
-					}
-				?>
-
 				<div class="exb-message <?php echo esc_attr( $exb_hide ); ?>">
 					<span class="exb-content"><?php echo esc_html( $exb_bar_text ); ?></span>
-					<?php echo $exb_link; ?>
+					<?php exb_the_link( exb_get_option('exb_link_text'), exb_get_option('exb_link_url'), exb_get_option('exb_link_target'), $exb_link_style ); ?>
 				</div>
 
 				<?php // Only render countdown markup when in use; the settings
@@ -206,150 +236,83 @@ if ( ! function_exists('exb')) {
 				<div class="exb-countdown <?php echo esc_attr( $exbcd_hide ); ?>">
 					<div class="exb-counter"></div>
 					<span class="exbcd-content"><?php echo esc_html( $exbcd_text ); ?></span>
-					<?php echo $exbcd_link; ?>
+					<?php exb_the_link( exb_get_option('exbcd_link_text'), exb_get_option('exbcd_link_url'), exb_get_option('exbcd_link_target'), $exb_link_style ); ?>
 				</div>
 				<?php endif; ?>
 			</div>
 		</div>
-		<?php 
-			$exb_close = exb_get_option('exb_close');
-			$exb_action_class = 'exb-action';
-			if ($exb_close == 'yes') {
-				$exb_action_class = 'exb-close';
-			}
-		?>
 		<span class="<?php echo esc_attr( $exb_action_class ); ?>"></span>
 	<?php
-
-	endif; // Show on
 	}
 
-	$exb_enable = exb_get_option('exb_enable');
-	$exb_start = strtotime(exb_get_option('exb_start'));
-	$exb_end = strtotime(exb_get_option('exb_end'));	
-	$exb_timezone = strtotime(date_i18n('Y-m-d G:i:s'));
-
-	if ( ( $exb_start < $exb_timezone && ( $exb_timezone < $exb_end || $exb_end === false ) ) && $exb_enable == 'yes' ) {
-		add_action( 'wp_footer', 'expressbar', 100);
-	}
-	add_action( 'exb_preview', 'expressbar');
-
-	// Enqueue scripts
+	// Enqueue front-end scripts and styles
 	function exb_scripts() {
-		if ( exb_is_builder() ) {
+		if ( exb_is_builder() || ! exb_show_on_current_page() ) {
 			return;
 		}
-		$is_front_page = exb_get_option('exb_front_page', false);
-		$is_archives = exb_get_option('exb_archives', false);
-		$is_tags = exb_get_option('exb_tags', false);
-		$is_single_post = exb_get_option('exb_single_post', false);
-		$is_single_page = exb_get_option('exb_single_page', false);
-		if ( 
-			( $is_front_page && is_front_page() ) || 
-			( $is_archives && is_archive() ) || 
-			( $is_tags && is_tag() ) ||
-			( $is_single_post && is_single() ) ||
-			( $is_single_page && is_page() ) ||
-			( ! $is_front_page && ! $is_archives && ! $is_tags && ! $is_single_post && ! $is_single_page )
-		) :
 
-		// Front end
-		wp_enqueue_style( 'exb_style', EXB_PATH . 'assets/css/main.css', array(), '1.0.6');
+		wp_enqueue_style( 'exb_style', EXB_PATH . 'assets/css/main.css', array(), EXB_VERSION );
+		wp_add_inline_style( 'exb_style', exb_inline_css() );
+		wp_enqueue_style( 'dashicons' );
 
-		if ( ! wp_script_is( 'jquery', 'enqueued' )) {
-			wp_enqueue_script( 'jquery');
-		}
-
-		// The countdown plugin is only needed when the countdown mode is on
-		$expcd_use = exb_get_option('expcd_use');
+		wp_enqueue_script( 'exb_cookie', EXB_PATH . 'assets/js/vendor/jquery.cookie.js', array( 'jquery' ), '1.4.0', true );
 		$exb_deps = array(
 			'jquery',
 			'exb_cookie'
 		);
 
-		if ( $expcd_use == 'yes' ) {
-			if ( ! wp_script_is( 'jquery.countdown.js', 'enqueued' )) {
-				wp_enqueue_script( 'exb_countdown', EXB_PATH . 'assets/js/vendor/jquery.countdown.js',true);
-			}
+		// The countdown plugin is only needed when the countdown mode is on
+		if ( exb_get_option('expcd_use') == 'yes' ) {
+			wp_enqueue_script( 'exb_countdown', EXB_PATH . 'assets/js/vendor/jquery.countdown.js', array( 'jquery' ), '1.0', true );
 			$exb_deps[] = 'exb_countdown';
-		}
-
-		if ( ! wp_script_is( 'jquery.cookie.js', 'enqueued' )) {
-			wp_enqueue_script( 'exb_cookie', EXB_PATH . 'assets/js/vendor/jquery.cookie.js',true);
-		}
-
-		if ( ! wp_style_is( 'dashicons', 'enqueued' ))  {
-			wp_enqueue_style( 'dashicons' );
 		}
 
 		wp_enqueue_script(
 			'exb_script',
 			EXB_PATH . 'assets/js/main.js',
 			$exb_deps,
-			'1.0.6',
+			EXB_VERSION,
 			true
 		);
 
-		$timeleft = '';
-		if ( exb_get_option('exbcd_time_left') != '' ) {
-			$timeleft = exb_get_option('exbcd_time_left');
-		}
-
-		$timezone_format = _x('Y-m-d G:i:s', 'timezone date format');
-		$exb_reset_cookie_value = get_option( 'exb_reset_cookie', 2 );
-
 		wp_localize_script( 'exb_script', 'exb', array(
-			'timeleft'	   => strtotime($timeleft) - strtotime(date_i18n($timezone_format)),
-			'reset_cookie' => $exb_reset_cookie_value,
+			'timeleft'     => strtotime( exb_get_option('exbcd_time_left') ) - strtotime( current_time( 'mysql' ) ),
+			'reset_cookie' => get_option( 'exb_reset_cookie', 2 ),
 		));
-
-		endif; // Show on
-	}
-	if ( ( $exb_start < $exb_timezone && ( $exb_timezone < $exb_end || $exb_end === false ) ) && $exb_enable == 'yes' ) {
-		add_action( 'wp_footer', 'exb_scripts');
 	}
 
-	// Enqueue admin scripts
-	function exb_admin_scripts() {
-		if ( ! wp_script_is( 'jquery', 'enqueued' )) {
-			wp_enqueue_script( 'jquery');
+	if ( exb_get_option('exb_enable') == 'yes' && exb_is_scheduled() ) {
+		add_action( 'wp_footer', 'exb_scripts' );
+		add_action( 'wp_footer', 'expressbar', 100 );
+	}
+	add_action( 'exb_preview', 'expressbar' );
+
+	// Enqueue settings-page scripts and styles, on that page only
+	function exb_admin_scripts( $hook ) {
+		if ( $hook !== 'settings_page_expressbar' ) {
+			return;
 		}
 
-		// Front end
-		wp_enqueue_style( 'exb_style', EXB_PATH . 'assets/css/main.css', array(), '1.0.6');
-		
-		if ( ! wp_script_is( 'jquery.countdown.js', 'enqueued' )) {
-			wp_enqueue_script( 'exb_countdown', EXB_PATH . 'assets/js/vendor/jquery.countdown.js',true);
-		}
+		// Front-end styles drive the live preview
+		wp_enqueue_style( 'exb_style', EXB_PATH . 'assets/css/main.css', array(), EXB_VERSION );
 
-		$timeleft = '';
-		if ( exb_get_option('exbcd_time_left') != '' ) {
-			$timeleft = exb_get_option('exbcd_time_left');
-		}
-
-		$timezone_format = _x('Y-m-d G:i:s', 'timezone date format');
+		wp_enqueue_script( 'exb_countdown', EXB_PATH . 'assets/js/vendor/jquery.countdown.js', array( 'jquery' ), '1.0', true );
 		wp_localize_script( 'exb_countdown', 'exb', array(
-			'timeleft'	=> strtotime($timeleft) - strtotime(date_i18n($timezone_format)),
-			'ajax_url'               => admin_url( 'admin-ajax.php' ),
+			'timeleft' => strtotime( exb_get_option('exbcd_time_left') ) - strtotime( current_time( 'mysql' ) ),
+			'ajax_url' => admin_url( 'admin-ajax.php' ),
 		));
 
-		// Back end
-		if ( ! wp_style_is( 'wp-color-picker', 'enqueued' )) {
-			wp_enqueue_style( 'wp-color-picker' );
-		}
+		wp_enqueue_style( 'wp-color-picker' );
+		wp_enqueue_script( 'datetimepicker_jquery', EXB_PATH . 'assets/js/vendor/datetimepicker/jquery.datetimepicker.js', array( 'jquery' ), '1.0.4', true );
+		wp_enqueue_style( 'datetimepicker_style', EXB_PATH . 'assets/js/vendor/datetimepicker/jquery.datetimepicker.css', array(), '1.0.4' );
 
-		if ( ! wp_script_is( 'jquery.datetimepicker.css', 'enqueued' )) {
-			wp_enqueue_script( 'datetimepicker_jquery', EXB_PATH . 'assets/js/vendor/datetimepicker/jquery.datetimepicker.js',true);
-		}
+		// After main.css so equal-specificity rules resolve in its favor; the
+		// saved style settings go after both
+		wp_enqueue_style( 'exb_admin_style', EXB_PATH . 'assets/css/admin.css', array( 'exb_style' ), EXB_VERSION );
+		wp_add_inline_style( 'exb_admin_style', exb_inline_css() );
 
-		if ( ! wp_style_is( 'jquery.datetimepicker.css', 'enqueued' )) {
-			wp_enqueue_style( 'datetimepicker_style', EXB_PATH . 'assets/js/vendor/datetimepicker/jquery.datetimepicker.css',true);
-		}
-
-		wp_enqueue_style( 'exb_admin_style', EXB_PATH . 'assets/css/admin.css');
-		
-		wp_enqueue_script( 
-			'exb_admin_script', 
+		wp_enqueue_script(
+			'exb_admin_script',
 			EXB_PATH . 'assets/js/admin.js',
 			array(
 				'jquery',
@@ -357,7 +320,7 @@ if ( ! function_exists('exb')) {
 				'wp-color-picker',
 				'exb_countdown'
 			),
-			'1.0',
+			EXB_VERSION,
 			true
 		);
 	}
@@ -389,4 +352,3 @@ if ( ! function_exists('exb')) {
 		add_filter( 'rocket_rucss_safelist', 'exb_rocket_rucss_safelist' );
 	}
 }
-?>

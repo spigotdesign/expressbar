@@ -1,8 +1,8 @@
 {
 	"name": "expressbar",
-	"version": "1.0.5",
+	"version": "1.0.6",
 	"description": "A custom notification bar",
 	"author": "Bryan Hoffman",
-	"license": "GPL-2.0+",
+	"license": "GPL-3.0",
 	"homepage": "https://spigotdesign.com/"
 }
