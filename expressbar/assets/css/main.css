@@ -280,6 +280,19 @@ body.expressbar-enabled.exb-remain-top .exb-close {
   position: absolute;
 }
 
+/* Logged in, with the bar collapsed, the toggle hangs just below the admin
+   bar instead of sitting on top of it. Some plugins raise the admin bar to
+   the highest z-index there is (Popup Maker sets 2147483647 for logged-in
+   users), which hid a toggle on top of it. Below 600px the admin bar is
+   moved out of view (see "Page offset" above), so the toggle stays at the
+   top there. */
+@media (min-width: 600px) {
+  body.expressbar-enabled.admin-bar:not(.expressbar-open) .exb-action,
+  body.expressbar-enabled.admin-bar:not(.expressbar-open) .exb-close {
+    top: var(--wp-admin--admin-bar--height, 32px);
+  }
+}
+
 /* Responsive visibility toggles
    ------------------------------------------------------------------------ */
 @media (max-width: 767px) {
@@ -340,12 +353,4 @@ body.expressbar-enabled.exb-remain-top .exb-close {
 .fl-builder-edit .exb-bar,
 .fl-builder-edit .exb-action {
   display: none !important;
-}
-
-body.expressbar-enabled #wpadminbar .ab-top-secondary {
-  transition: all 0.3s ease-in-out;
-  padding-right: 45px;
-}
-body.expressbar-enabled.expressbar-open #wpadminbar .ab-top-secondary {
-  padding-right: 0;
 }

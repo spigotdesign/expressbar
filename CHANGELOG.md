@@ -5,6 +5,14 @@ All notable changes to ExpressBar are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.3] - 2026-12-02
+
+### Fixed
+- Logged-in users couldn't see the toggle tab once they collapsed the bar. The tab sat on top of the admin bar with a z-index of 999999, and some plugins raise the admin bar higher: Popup Maker sets it to 2147483647 for logged-in users (seen on MoneyMinder). Logged in, a collapsed bar's tab now hangs just below the admin bar (`--wp-admin--admin-bar--height`), so it shows whatever layer the admin bar is on. Below 600px the admin bar is already moved out of view, so the tab stays at the top there. Logged-out visitors see no change.
+
+### Removed
+- The padding that pushed the admin bar's right-hand menu 45px left to make room for the tab. The tab no longer sits on the admin bar.
+
 ## [1.1.2] - 2026-12-02
 
 ### Fixed
