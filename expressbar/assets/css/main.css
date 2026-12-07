@@ -53,18 +53,12 @@ body.expressbar-enabled {
 body.expressbar-enabled.expressbar-open {
   top: var(--exb-height, 40px);
 }
-body.expressbar-enabled.expressbar-open .exb-bar {
-  transform: translateY(0);
-}
 
 body.expressbar-enabled.admin-bar #wpadminbar {
   transition: top var(--exb-transition-speed);
 }
 body.expressbar-enabled.admin-bar.expressbar-open #wpadminbar {
   top: var(--exb-height, 40px);
-}
-body.exb-cover-page.expressbar-open .exb-bar {
-  transform: translateY(0);
 }
 body.expressbar-enabled.exb-allow-close .exb-close {
   background-color: transparent;
@@ -98,16 +92,25 @@ body.expressbar-enabled .exb-bar {
   line-height: var(--exb-line-height);
   font-family: var(--exb-font-family);
   box-sizing: border-box;
+  /* The bar hangs above its `top`, so its bottom edge sits at `top`: at 0
+     it is out of view whatever its height, and when open, `top` matches the
+     page's offset, so the bar's bottom meets the top of the page. It slides
+     by animating `top`, the same property as the page, admin bar and
+     headers. Sliding with a transform let it drift from the page: browsers
+     can run transform animations off the main thread, so on a heavy page
+     the bar kept its pace while the page, which has to be laid out each
+     frame, fell behind. */
   transform: translateY(-100%);
   /* z-index exits on a delay so the closing bar stays above the page while
      it slides out. Without this the z-index drops to -1 on the first frame
      of a close and the bar vanishes instead of animating. */
-  transition: transform var(--exb-transition-speed), z-index 0s var(--exb-transition-speed);
+  transition: top var(--exb-transition-speed), z-index 0s var(--exb-transition-speed);
 }
 
 body.expressbar-enabled.expressbar-open .exb-bar {
+  top: var(--exb-height, 40px);
   z-index: var(--exb-z-index);
-  transition: transform var(--exb-transition-speed), z-index 0s 0s;
+  transition: top var(--exb-transition-speed), z-index 0s 0s;
 }
 
 /* The top transition is applied only while the bar itself opens or closes

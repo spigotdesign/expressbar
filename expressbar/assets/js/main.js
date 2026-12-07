@@ -25,6 +25,24 @@
 		// another page, and an edited message opens again
 		var exb_hide_cookie = exb_data.message_key ? 'exb-hide-' + exb_data.message_key : 'exb-hide';
 
+		// Whether an element's top is auto. getComputedStyle() never says
+		// "auto" for a positioned element; it gives the position the browser
+		// worked out. So set top to auto for a moment and see whether that
+		// changes anything, then put back whatever inline top was there.
+		function exb_top_is_auto(el) {
+			var inline_top = el.style.getPropertyValue('top');
+			var inline_priority = el.style.getPropertyPriority('top');
+			var measured = window.getComputedStyle(el).top;
+			el.style.setProperty('top', 'auto', 'important');
+			var as_auto = window.getComputedStyle(el).top;
+			if (inline_top) {
+				el.style.setProperty('top', inline_top, inline_priority);
+			} else {
+				el.style.removeProperty('top');
+			}
+			return measured === as_auto;
+		}
+
 		function exb_find_fixed_headers() {
 			var adminbar_height = $('.admin-bar #wpadminbar').outerHeight() || 0;
 			var threshold = adminbar_height + 5;
@@ -50,11 +68,24 @@
 				}
 			});
 
-			// Record the natural top ONCE, before .exb-tracked is applied —
-			// at this moment the offset rule cannot be affecting the element,
-			// so the measurement is guaranteed clean.
+			// Record the natural top ONCE, before .exb-tracked is applied, so
+			// the offset rule isn't affecting the element yet. A header that
+			// sets its own top (top: 0, the Bricks sticky header) measures
+			// cleanly at any time. One whose top is auto (Beaver Themer's
+			// pinned header) reports its place in the page instead, and while
+			// the bar is open the page is pushed down by the bar. Recorded as
+			// is, the offset rule adds the bar's height a second time: a
+			// header that became fixed on a resize sat a bar's height too low
+			// (seen on MoneyMinder). Take off the page's push as it stands
+			// right now, which is also right halfway through an animation.
+			var page_push = parseFloat(window.getComputedStyle(document.body).top) || 0;
 			found.not('.exb-tracked').each(function() {
 				var original = parseFloat(window.getComputedStyle(this).top) || 0;
+				if (page_push && exb_top_is_auto(this)) {
+					// Rounded: the page's push and the header's place round
+					// to slightly different fractions of a pixel
+					original = Math.round(original - page_push);
+				}
 				this.style.setProperty('--exb-original-top', original + 'px');
 			});
 
@@ -145,6 +176,14 @@
 			}
 
 			exb_fix_height();
+
+			// The open bar's bottom edge and the page offset both come from
+			// --exb-height, so keep it current when the bar's height changes
+			// without a window resize: a web font arriving late, or the
+			// countdown switching to the message.
+			if (window.ResizeObserver && document.getElementById('expressbar')) {
+				new ResizeObserver(exb_fix_height).observe(document.getElementById('expressbar'));
+			}
 
 			var cookie = exb_has_cookie ? $.cookie(exb_hide_cookie) : undefined;
 

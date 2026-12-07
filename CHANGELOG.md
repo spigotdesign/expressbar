@@ -5,6 +5,16 @@ All notable changes to ExpressBar are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.4] - 2026-12-07
+
+### Fixed
+- The bar and the page could slide at different speeds when the bar opened or closed (reported on MoneyMinder staging). The page, admin bar and headers move by animating `top`, which the browser has to lay out each frame, but the bar slid with a `transform`, which browsers can animate apart from the page. On a heavy page the bar kept its pace while the page fell behind. The bar now animates `top` as well, so every part is computed in the same frame. It still hangs above its `top` with `translateY(-100%)`, so it stays hidden when closed whatever its height. Open, its `top` is `--exb-height`, so its bottom edge meets the top of the page.
+- The page offset (`--exb-height`) was only measured on load, on toggle and on window resize, so a bar that changed height while open, from a web font loading late or the countdown switching to the message, overlapped the page or left a gap. A `ResizeObserver` on the bar now keeps it current.
+- A fixed header could sit a full bar's height too low, leaving a gap between the bar and the header (reported on MoneyMinder, 2026-12-07). It happened after a resize while the bar was open, when a header that wasn't fixed at the old width became fixed at the new one (Beaver Themer pins its header from 900px up). That header's `top` is `auto`, so the browser reports its place in the page, and the open bar had already pushed the page down. The push was recorded as the header's natural top, and the offset rule added the bar's height on top of it. `exb_find_fixed_headers()` now checks whether a new header's `top` is `auto` and takes off the page's current push before recording it. Headers that set `top` themselves are measured as before.
+
+### Removed
+- A rule for an `exb-cover-page` body class that nothing adds.
+
 ## [1.1.3] - 2026-12-02
 
 ### Fixed

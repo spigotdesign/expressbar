@@ -4,7 +4,7 @@ Tags: notification bar, announcement bar, top bar, countdown, promotion
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -35,6 +35,11 @@ ExpressBar began as a fork of DW Promobar by DesignWall, which is no longer avai
 2. Front-end appearance
 
 == Changelog ==
+
+= 1.1.4 =
+- Fix: the bar and the page now slide together when the bar opens or closes. On heavy pages the bar could run ahead of the page.
+- The page offset follows the bar's height when it changes while open, such as when a web font loads or the countdown switches to the message.
+- Fix: after resizing the window, a fixed header could sit a bar's height too low, with a gap above it (seen with Beaver Themer's pinned header).
 
 = 1.1.3 =
 - Fix: for logged-in users, the collapsed bar's toggle tab now hangs just below the admin bar instead of on top of it, where plugins that raise the admin bar (such as Popup Maker) hid it.
