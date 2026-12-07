@@ -4,7 +4,7 @@ Tags: notification bar, announcement bar, top bar, countdown, promotion
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -35,6 +35,11 @@ ExpressBar began as a fork of DW Promobar by DesignWall, which is no longer avai
 2. Front-end appearance
 
 == Changelog ==
+
+= 1.1.5 =
+- Accessibility: the collapse toggle is now a button that can be reached and pressed from the keyboard, shows a focus ring, and tells screen readers whether the bar is open.
+- Accessibility: the collapsed bar's link is no longer in the tab order, and the bar comes first in the page instead of last, on themes that support wp_body_open.
+- The bar no longer slides for visitors who have asked their system for reduced motion.
 
 = 1.1.4 =
 - Fix: the bar and the page now slide together when the bar opens or closes. On heavy pages the bar could run ahead of the page.

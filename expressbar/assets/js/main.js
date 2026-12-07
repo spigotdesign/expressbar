@@ -121,6 +121,12 @@
 			}, 600); // --exb-transition-speed (0.5s) + settle buffer
 		}
 
+		// Tell assistive technology whether the bar is open. Call after every
+		// change to body.expressbar-open.
+		function exb_sync_toggle() {
+			$('.exb-action').attr('aria-expanded', $('body').hasClass('expressbar-open') ? 'true' : 'false');
+		}
+
 		// Publish the bar's height for the CSS offset rules
 		function exb_fix_height() {
 			var exb_height = $('#expressbar').outerHeight();
@@ -196,6 +202,7 @@
 					requestAnimationFrame(function() {
 						exb_animate_tracked();
 						$('body').addClass('expressbar-open');
+						exb_sync_toggle();
 					});
 				}
 			},1000);
@@ -211,6 +218,7 @@
 				}
 				exb_animate_tracked();
 				$('body').toggleClass('expressbar-open');
+				exb_sync_toggle();
 			});
 
 			// Persist open/closed state for the browser session — only when the

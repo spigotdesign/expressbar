@@ -5,6 +5,17 @@ All notable changes to ExpressBar are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.5] - 2026-12-07
+
+### Fixed
+- Keyboard users couldn't collapse or reopen the bar. The toggle was an empty `<span>`, which can't take focus. It is now a `<button type="button">` with `aria-controls="expressbar"`, an accessible name ("Announcement bar") and `aria-expanded`, which `main.js` keeps in step with the bar. Enter and Space work because it is a real button. Theme and browser button styles are reset so it looks as before.
+- The toggle shows a focus ring when reached by keyboard: a 2px ring in the bar's text colour, drawn inside the toggle so it always sits on the bar's own background.
+- The collapsed bar kept its link in the tab order, so keyboard users tabbed onto a link they couldn't see, and screen readers still read it. The closed bar is now `visibility: hidden` as well as out of view. Visibility changes on a delay when closing, so the bar still slides out.
+- The bar printed in the footer, so it came last in the tab order and to screen readers although it shows first. It now prints on `wp_body_open`, right after `<body>`, on themes that call it, and falls back to the footer on themes that don't. It prints once either way.
+
+### Changed
+- With "reduce motion" set in the visitor's system settings, the bar, page and headers move straight to their place instead of sliding.
+
 ## [1.1.4] - 2026-12-07
 
 ### Fixed

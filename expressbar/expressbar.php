@@ -3,7 +3,7 @@
 Plugin Name: ExpressBar
 Plugin URI: https://spigotdesign.com/
 Description: A notification bar for the top of your site, with an optional countdown.
-Version: 1.1.4
+Version: 1.1.5
 Requires at least: 5.8
 Requires PHP: 7.4
 Author: Spigot Design
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // Skip everything if another copy of the plugin has already loaded.
 if ( ! defined( 'EXB_VERSION' ) ) {
 
-	define( 'EXB_VERSION', '1.1.4' );
+	define( 'EXB_VERSION', '1.1.5' );
 	define( 'EXB_FOLDER', plugin_dir_path(__FILE__) );
 	define( 'EXB_PATH', plugin_dir_url(__FILE__) );
 
@@ -371,8 +371,24 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 				<?php endif; ?>
 			</div>
 		</div>
-		<span class="<?php echo esc_attr( $exb_action_class ); ?>"></span>
+		<?php // A real button, so it can be reached and pressed from the
+		      // keyboard. main.js keeps aria-expanded in step with the bar;
+		      // the bar starts closed and opens a moment after load. ?>
+		<button type="button" class="<?php echo esc_attr( $exb_action_class ); ?>" aria-controls="expressbar" aria-expanded="false" aria-label="<?php esc_attr_e( 'Announcement bar', 'expressbar' ); ?>"></button>
 	<?php
+	}
+
+	// Print the bar once, as early in the page as the theme allows. Themes
+	// that call wp_body_open() get it right after <body>, so it comes first
+	// in the tab order, where it shows. Themes that don't fall back to the
+	// footer, where it always printed before.
+	function exb_print_bar() {
+		static $printed = false;
+		if ( $printed ) {
+			return;
+		}
+		$printed = true;
+		expressbar();
 	}
 
 	// Enqueue front-end scripts and styles
@@ -421,7 +437,8 @@ if ( ! defined( 'EXB_VERSION' ) ) {
 
 	if ( exb_get_option('exb_enable') == 'yes' && exb_is_scheduled() ) {
 		add_action( 'wp_footer', 'exb_scripts' );
-		add_action( 'wp_footer', 'expressbar', 100 );
+		add_action( 'wp_body_open', 'exb_print_bar', 5 );
+		add_action( 'wp_footer', 'exb_print_bar', 100 );
 	}
 	add_action( 'exb_preview', 'expressbar' );
 

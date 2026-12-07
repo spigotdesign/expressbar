@@ -101,16 +101,31 @@ body.expressbar-enabled .exb-bar {
      the bar kept its pace while the page, which has to be laid out each
      frame, fell behind. */
   transform: translateY(-100%);
-  /* z-index exits on a delay so the closing bar stays above the page while
-     it slides out. Without this the z-index drops to -1 on the first frame
-     of a close and the bar vanishes instead of animating. */
-  transition: top var(--exb-transition-speed), z-index 0s var(--exb-transition-speed);
+  /* Closed, the bar is hidden as well as out of view, so its link drops out
+     of the tab order and screen readers skip it. Without this, keyboard
+     users tabbed onto a link they couldn't see. */
+  visibility: hidden;
+  /* z-index and visibility exit on a delay so the closing bar stays above
+     the page, and visible, while it slides out. Without the z-index delay
+     it drops to -1 on the first frame of a close and the bar vanishes
+     instead of animating. */
+  transition: top var(--exb-transition-speed), z-index 0s var(--exb-transition-speed), visibility 0s var(--exb-transition-speed);
 }
 
 body.expressbar-enabled.expressbar-open .exb-bar {
   top: var(--exb-height, 40px);
   z-index: var(--exb-z-index);
-  transition: top var(--exb-transition-speed), z-index 0s 0s;
+  visibility: visible;
+  transition: top var(--exb-transition-speed), z-index 0s 0s, visibility 0s 0s;
+}
+
+/* No sliding for people who have asked their system for less motion. The
+   bar, page and headers move straight to their place. Higher specificity
+   than :root so it also beats the inline settings block. */
+@media (prefers-reduced-motion: reduce) {
+  html:root {
+    --exb-transition-speed: 0s;
+  }
 }
 
 /* The top transition is applied only while the bar itself opens or closes
@@ -242,6 +257,7 @@ body.expressbar-enabled .exb-counter .countMinutes {
 body.expressbar-enabled .exb-action,
 body.expressbar-enabled .exb-close {
   position: fixed;
+  display: block;
   background: var(--exb-bg);
   right: var(--exb-toggle-offset);
   top: 0;
@@ -253,6 +269,31 @@ body.expressbar-enabled .exb-close {
   cursor: pointer;
   color: var(--exb-text-color);
   transition: var(--exb-transition-speed);
+  /* The toggle is a <button>: clear what browsers and themes give buttons */
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  box-shadow: none;
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  font: inherit;
+  line-height: var(--exb-toggle-size);
+}
+
+/* Show where keyboard focus is. The ring is drawn inside the toggle in the
+   bar's text colour, so it always sits on the bar's own background: the
+   bar behind it when open, the toggle's fill when collapsed. Outside the
+   toggle it would land on the page, where a white ring over a white header
+   can't be seen. */
+body.expressbar-enabled .exb-action:focus-visible,
+body.expressbar-enabled .exb-close:focus-visible {
+  outline: 2px solid var(--exb-text-color);
+  outline-offset: -4px;
 }
 
 body.expressbar-enabled .exb-action:before,

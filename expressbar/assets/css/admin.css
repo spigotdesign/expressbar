@@ -23,6 +23,7 @@ body.settings_page_expressbar .exb-bar {
   top: 0;
   transform: none;
   z-index: var(--exb-z-index, 999999);
+  visibility: visible;
 }
 
 body.settings_page_expressbar .exb-action,
