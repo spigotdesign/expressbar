@@ -5,6 +5,12 @@ All notable changes to ExpressBar are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.6] - 2026-12-11
+
+### Fixed
+- Popups were pushed down by the bar (seen with Popup Maker on MoneyMinder): an open popup sat a bar's height low on phones, with its bottom cut off. The header scan in `exb_find_fixed_headers()` took Popup Maker's overlays for headers, since they are fixed at the top and sit directly in `<body>`. It now skips elements that are hidden (no size) or at least half the window tall, so popup and modal overlays, off-canvas menus and other full-height panels aren't tracked.
+- Collapsed, the toggle covered the menu button on phone headers that keep it in the top right corner (on MoneyMinder it sat over the hamburger). After the bar collapses and the page settles, `main.js` looks at what is under the toggle. If it's a link or button, the toggle hangs just below the header holding it and moves with that header as the page scrolls: down with it, and up into the corner once it has scrolled away. It fades in there rather than sliding. With nothing under the corner, as on most desktop headers, the toggle stays where it was. Not used with "Remain at top".
+
 ## [1.1.5] - 2026-12-07
 
 ### Fixed

@@ -43,6 +43,19 @@
 			return measured === as_auto;
 		}
 
+		// Whether a fixed or sticky element can be a header. Popup and modal
+		// overlays are fixed at the top too, but they're hidden until opened
+		// and fill the window once they are. Pushed down like a header, an
+		// opened popup sat a bar's height low with its bottom cut off (Popup
+		// Maker on MoneyMinder). Off-canvas menus and other full-height
+		// panels are left alone the same way.
+		function exb_is_header_like(el) {
+			if (!el.offsetWidth && !el.offsetHeight) {
+				return false; // display: none, or nothing in it
+			}
+			return el.getBoundingClientRect().height < window.innerHeight / 2;
+		}
+
 		function exb_find_fixed_headers() {
 			var adminbar_height = $('.admin-bar #wpadminbar').outerHeight() || 0;
 			var threshold = adminbar_height + 5;
@@ -52,7 +65,7 @@
 			// Shallow DOM scan: fixed/sticky elements anchored near the top
 			$('body > *, body > * > *').not(skip).each(function() {
 				var pos = window.getComputedStyle(this).position;
-				if (pos === 'fixed' || pos === 'sticky') {
+				if ((pos === 'fixed' || pos === 'sticky') && exb_is_header_like(this)) {
 					var top = parseFloat(window.getComputedStyle(this).top);
 					if (!isNaN(top) && top <= threshold) {
 						found = found.add(this);
@@ -63,7 +76,7 @@
 			// Any <header> element that is fixed or sticky, regardless of depth
 			$('header').not(skip).each(function() {
 				var pos = window.getComputedStyle(this).position;
-				if (pos === 'fixed' || pos === 'sticky') {
+				if ((pos === 'fixed' || pos === 'sticky') && exb_is_header_like(this)) {
 					found = found.add(this);
 				}
 			});
@@ -125,6 +138,106 @@
 		// change to body.expressbar-open.
 		function exb_sync_toggle() {
 			$('.exb-action').attr('aria-expanded', $('body').hasClass('expressbar-open') ? 'true' : 'false');
+		}
+
+		// Keep the collapsed toggle off the page's own controls. It hangs in
+		// the top right corner, which on most phone headers is where the menu
+		// button is (on MoneyMinder it covered the hamburger). When a link or
+		// button is under the corner, the toggle hangs just below the header
+		// that holds it instead, and rides with that header as the page
+		// scrolls: down with it, and up into the corner once it's gone. With
+		// nothing under the corner (most desktop headers) it stays put.
+		var exb_control = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])';
+		var exb_own = '#expressbar, .exb-action, .exb-close';
+		var exb_toggle_header = null; // the header the collapsed toggle hangs below
+		var exb_toggle_corner = 0;    // the toggle's top in its corner
+
+		// The page control under any of five points of a box (corners and
+		// middle), ignoring ExpressBar's own elements. Something as wide as
+		// half the window is a banner or a wrapper, not a control.
+		function exb_control_under(box) {
+			var points = [
+				[box.left + 2, box.top + 2], [box.right - 2, box.top + 2],
+				[box.left + 2, box.bottom - 2], [box.right - 2, box.bottom - 2],
+				[(box.left + box.right) / 2, (box.top + box.bottom) / 2]
+			];
+			var max_width = document.documentElement.clientWidth / 2;
+			for (var i = 0; i < points.length; i++) {
+				var stack = document.elementsFromPoint(points[i][0], points[i][1]);
+				for (var j = 0; j < stack.length; j++) {
+					if (stack[j].closest(exb_own)) {
+						continue;
+					}
+					var control = stack[j].closest(exb_control);
+					if (control && control !== document.body && control.getBoundingClientRect().width < max_width) {
+						return control;
+					}
+					break; // only what's on top counts
+				}
+			}
+			return null;
+		}
+
+		// Keep the toggle just below its header, or in the corner once the
+		// header has scrolled away. Runs on every scroll frame while the
+		// toggle hangs below a header.
+		function exb_follow_header() {
+			var toggle = $('.exb-action')[0];
+			if (!toggle || !exb_toggle_header) {
+				return;
+			}
+			var bottom = Math.round(exb_toggle_header.getBoundingClientRect().bottom);
+			toggle.style.top = Math.max(exb_toggle_corner, bottom) + 'px';
+		}
+
+		// Back to the stylesheet's corner (or into the open bar)
+		function exb_release_toggle() {
+			var toggle = $('.exb-action')[0];
+			exb_toggle_header = null;
+			if (toggle) {
+				toggle.style.top = '';
+				toggle.style.transition = '';
+				toggle.style.opacity = '';
+			}
+		}
+
+		// Call whenever the toggle may have landed on something: once the
+		// page has settled after the bar collapses, on resize, and when a
+		// scroll stops.
+		function exb_place_toggle() {
+			var toggle = $('.exb-action')[0];
+			if (!toggle) {
+				return;
+			}
+			// "Remain at top" scrolls the bar and toggle away with the page,
+			// so there's no corner to keep clear
+			if ($('body').hasClass('expressbar-open') || $('body').hasClass('exb-remain-top') || !toggle.offsetWidth) {
+				exb_release_toggle();
+				return;
+			}
+			// Look under the corner spot, measured without the inline top
+			var saved_top = toggle.style.top;
+			var saved_transition = toggle.style.transition;
+			toggle.style.transition = 'none';
+			toggle.style.top = '';
+			var corner = toggle.getBoundingClientRect();
+			var control = exb_control_under(corner);
+			toggle.style.top = saved_top;
+			void toggle.offsetWidth;
+			toggle.style.transition = saved_transition;
+
+			if (control) {
+				exb_toggle_header = control.closest('header, [role="banner"]') || control;
+				exb_toggle_corner = Math.round(corner.top);
+				// Moves with the header, so no slide; it fades in when it
+				// first appears below it
+				toggle.style.transition = 'opacity 0.3s';
+				exb_follow_header();
+			} else if (exb_toggle_header) {
+				// The header has scrolled away and freed the corner; keep
+				// following it so the toggle comes back down with it
+				exb_follow_header();
+			}
 		}
 
 		// Publish the bar's height for the CSS offset rules
@@ -203,7 +316,10 @@
 						exb_animate_tracked();
 						$('body').addClass('expressbar-open');
 						exb_sync_toggle();
+						exb_release_toggle(); // in case a scroll placed it before the bar opened
 					});
+				} else {
+					exb_place_toggle();
 				}
 			},1000);
 
@@ -219,6 +335,19 @@
 				exb_animate_tracked();
 				$('body').toggleClass('expressbar-open');
 				exb_sync_toggle();
+				if ($('body').hasClass('expressbar-open')) {
+					exb_release_toggle(); // back into the bar
+				} else {
+					// The header is still sliding up with the page, so look
+					// under the corner once it has settled. Hidden meanwhile,
+					// so it doesn't land on the header and then jump.
+					var toggle = this;
+					toggle.style.opacity = '0';
+					setTimeout(function() {
+						exb_place_toggle();
+						toggle.style.opacity = '';
+					}, 600);
+				}
 			});
 
 			// Persist open/closed state for the browser session — only when the
@@ -282,7 +411,29 @@
 				if ($('body').hasClass('expressbar-open')) {
 					exb_find_fixed_headers();
 				}
+				// The header may be a different one now (or not in the way)
+				exb_release_toggle();
+				exb_place_toggle();
 			}, 150);
+		});
+
+		// While the collapsed toggle hangs below a header, keep it there as
+		// the page scrolls. When a scroll stops, look under the corner again:
+		// a page opened partway down only finds its header on the way back up.
+		var exb_scroll_timer;
+		var exb_scroll_frame = 0;
+		$(window).on('scroll', function() {
+			if ($('body').hasClass('expressbar-open')) {
+				return;
+			}
+			if (exb_toggle_header && !exb_scroll_frame) {
+				exb_scroll_frame = requestAnimationFrame(function() {
+					exb_scroll_frame = 0;
+					exb_follow_header();
+				});
+			}
+			clearTimeout(exb_scroll_timer);
+			exb_scroll_timer = setTimeout(exb_place_toggle, 150);
 		});
 	}
 

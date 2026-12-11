@@ -4,7 +4,7 @@ Tags: notification bar, announcement bar, top bar, countdown, promotion
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -35,6 +35,10 @@ ExpressBar began as a fork of DW Promobar by DesignWall, which is no longer avai
 2. Front-end appearance
 
 == Changelog ==
+
+= 1.1.6 =
+- Fix: popups and other full-screen overlays are no longer pushed down by the bar. An open popup sat a bar's height low with its bottom cut off.
+- Collapsed, the toggle no longer covers a menu button in the corner. On headers with a link or button under the toggle (most phone headers), it hangs just below the header and moves with it as the page scrolls.
 
 = 1.1.5 =
 - Accessibility: the collapse toggle is now a button that can be reached and pressed from the keyboard, shows a focus ring, and tells screen readers whether the bar is open.
